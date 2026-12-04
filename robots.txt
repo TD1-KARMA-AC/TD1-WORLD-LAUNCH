@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /_parked/
+Disallow: /docs/
+
+Sitemap: https://www.td1.world/sitemap.xml

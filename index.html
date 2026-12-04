@@ -4,11 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TD1.WORLD</title>
-  <meta name="description" content="A living 3D world of intelligence: where AI came from, what it is made of, and where it is going.">
+  <meta name="description" content="TD1.WORLD is TD1's AI company, maker of Mindaloo AC. Explore a living 3D world of intelligence: where AI came from, what it is made of, and where it is going.">
   <meta name="theme-color" content="#04040a">
   <meta property="og:title" content="TD1.WORLD">
   <meta property="og:description" content="A living 3D world of intelligence. Spin it, fly in, explore.">
   <meta property="og:url" content="https://www.td1.world/">
+  <link rel="canonical" href="https://www.td1.world/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TD1.WORLD">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://www.td1.world/#org",
+        "name": "TD1.WORLD",
+        "alternateName": ["TD1World", "TD1 World"],
+        "url": "https://www.td1.world/",
+        "description": "TD1.WORLD is TD1's AI company and the maker of Mindaloo AC, a personal Autonomous Consciousness that runs on the web and as its own phone operating system, Mindaloo OS.",
+        "founder": { "@type": "Person", "name": "TD1" },
+        "brand": { "@id": "https://mindaloo.ac/#org" },
+        "subOrganization": { "@id": "https://mindaloo.ac/#org" },
+        "sameAs": ["https://mindaloo.ac/about"]
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://mindaloo.ac/#org",
+        "name": "Mindaloo AC",
+        "url": "https://mindaloo.ac/",
+        "description": "Mindaloo AC (Autonomous Consciousness) is a personal AI built by TD1.WORLD. Its assistant, Mindy, talks, sees, remembers and acts across the web and Mindaloo OS.",
+        "parentOrganization": { "@id": "https://www.td1.world/#org" }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://www.td1.world/#site",
+        "name": "TD1.WORLD",
+        "url": "https://www.td1.world/",
+        "publisher": { "@id": "https://www.td1.world/#org" }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2303040a'/%3E%3Cg transform='translate(14 7) scale(0.165)' fill='%23C1A2FF'%3E%3Cpath d='M40 269 L218 153 L218 386 Z'/%3E%3Cpath d='M242 8 L438 135 L242 262 Z'/%3E%3Cpath d='M242 277 L438 404 L242 531 Z'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,7 +138,11 @@
   </form>
 
   <div id="fallback"></div>
-  <noscript><div class="noscript">TD1.WORLD is a 3D world and needs JavaScript. <a href="Neuroblock/">Visit the marketplace</a> or <a href="realm/">enter Realm</a>.</div></noscript>
+  <noscript><div class="noscript">
+    <h2>TD1.WORLD</h2>
+    <p>TD1.WORLD is the AI company founded by TD1. Its flagship is <a href="https://mindaloo.ac/">Mindaloo AC</a>, a personal Autonomous Consciousness ("AC"; Mindaloo means moonlight). Its assistant, Mindy, talks, sees, remembers and acts for you on the web at mindaloo.ac and on Mindaloo OS, TD1's own phone operating system. Karma Core is the engine at its heart.</p>
+    <p>This site is a living 3D world of intelligence: where AI came from, what it is made of, and where it is going. It needs JavaScript. <a href="https://mindaloo.ac/about">About Mindaloo AC</a> · <a href="Neuroblock/">Visit the marketplace</a> · <a href="realm/">Enter Realm</a></p>
+  </div></noscript>
 
   <script type="module" src="world/app.js"></script>
   <script>
