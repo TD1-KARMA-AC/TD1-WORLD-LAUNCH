@@ -37,7 +37,7 @@ Grab the world and spin it any way you like. Controls work like Google Earth: th
     - Creation: builders with hammers
     - The Future: welders with torches
   - Courier robots carry glowing data blocks from town to town.
-  - Robots come in three builds (tracked, two-legged walkers and hover bots) and many paint jobs. Fly down and tap one: it stops, turns to you, waves, beeps hello and tells you what it's doing.
+  - Robots come in three builds (tracked, two-legged walkers and hover bots) and many paint jobs. Fly down and tap one: it stops, turns to you, waves, says hello with a soft little phrase and tells you what it is doing.
   - Cargo drones fly overhead, flocks of birds wheel over the land and container ships cross the Ocean of Data with wakes and navigation lights.
   - Satellites orbit, and a comet streams its tails away from the sun.
 - **Real stars and real time:** the sky is the real night sky (5,044 stars down to naked-eye brightness, the Milky Way where it really is, the constellations drawn faintly), lined up with the world's axis. You arrive on the side of the world that matches your own clock (night if it's night where you are), with the sun as high or low as it is today. Then days pass in about three and a half minutes. The HUD shows local time below you.

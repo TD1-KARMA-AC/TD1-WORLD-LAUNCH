@@ -229,24 +229,27 @@ export function createScore() {
       });
       tone(hz(38), { level: 0.3, attack: 0.3, decay: 6 });
     },
-    beep() { // a little robot saying hello
+    beep() { // a little robot saying hello: two or three soft gliding notes, a small wave of sound, never a beep (TD1's taste)
       if (!ctx || !on) return;
-      const n = 3 + Math.floor(Math.random() * 4);
+      const scale = [72, 74, 76, 79, 81, 84]; // pentatonic: any two notes sit well together
+      const n = 2 + Math.floor(Math.random() * 2);
+      let m = scale[Math.floor(Math.random() * 3)];
       for (let i = 0; i < n; i++) {
-        const t = ctx.currentTime + i * 0.085;
+        const t = ctx.currentTime + i * 0.13;
         const o = ctx.createOscillator();
         const g = ctx.createGain();
-        const f = 700 + Math.random() * 1300;
-        o.type = i % 2 ? 'square' : 'sine';
-        o.frequency.setValueAtTime(f, t);
-        o.frequency.exponentialRampToValueAtTime(f * (0.7 + Math.random() * 0.8), t + 0.07);
+        const f = hz(m);
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f * 0.97, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.09); // a little glide up into each note
         g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(o.type === 'square' ? 0.035 : 0.08, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+        g.gain.linearRampToValueAtTime(0.05, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
         o.connect(g);
         g.connect(sfx);
         o.start(t);
-        o.stop(t + 0.1);
+        o.stop(t + 0.6);
+        m = scale[Math.min(scale.length - 1, Math.max(0, scale.indexOf(m) + (Math.random() < 0.6 ? 1 : -1)))];
       }
     },
     thunder(k = 0.5) { // a distant rumble after the lightning

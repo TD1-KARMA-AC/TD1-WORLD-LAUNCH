@@ -1672,7 +1672,7 @@ function stepRobots(dt, t) {
   ss.needsUpdate = true;
 }
 
-// Tap a robot: it stops, turns to you, waves, beeps, and tells you what it's up to.
+// Tap a robot: it stops, turns to you, waves, says hello (a soft little phrase), and tells you what it is up to.
 const sayEl = document.createElement('div');
 sayEl.id = 'bot-say';
 sayEl.setAttribute('role', 'status');
