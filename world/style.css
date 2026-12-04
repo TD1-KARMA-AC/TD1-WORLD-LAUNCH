@@ -810,3 +810,31 @@ body:not(.entered) #powered-fixed, body.cine #powered-fixed, body.panel-open #po
 #hud .row:not(:first-child):not(.today) { display: none; }
 #hud b { font-weight: 600; color: var(--ink); }
 #intro .sys { text-transform: none; letter-spacing: 0.01em; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- Mindy Cloud, inside: panels, menu, bubbles
+   No spaced capitals anywhere: the words are already written in normal case. Labels sized for capitals get a size that
+   reads in normal case; the menu's numbered rails become quiet headings and soft dots. */
+*, *::before, *::after { text-transform: none !important; letter-spacing: normal !important; }
+.brand b, #gate h1, #cine .title b { letter-spacing: 0.02em !important; }
+.ph .kicker, #near-card .kicker, #tour .t-k, #fallback .kicker { font: 600 13px var(--body); }
+#panel h3 { font: 650 17px var(--display); color: var(--ink); margin-top: 6px; }
+#panel h3::before, #panel h3::after { display: none; }
+.civ-stats div { border-radius: 16px; }
+.civ-stats b { font-weight: 650; }
+.civ-stats span { font: 500 12px var(--body); color: var(--ink-2); }
+.civ-event { border-radius: 14px; }
+#dock h4 { font: 650 15px var(--display); color: var(--ink); margin: 6px 0 10px; }
+#dock h4 span { display: none; }
+#dock h4::after { display: none; }
+.chip { border-radius: 14px; }
+.chip i { width: 8px; height: 8px; min-height: 0; align-self: center; border-radius: 50%; }
+.chip b { font: 600 14px var(--display); }
+.tab { font: 600 14px var(--display); border-radius: 999px; }
+.enquiry label { font: 500 13px var(--body); }
+#talk .tb b { font: 600 11px var(--body); }
+#bot-say span, .st-depth, .hz { font: 500 11px var(--body); }
+#tip b { font: 600 13px var(--display); } #tip span { font: 500 11px var(--body); }
+#tour b { font: 650 16px var(--display); }
+#skip { font: 600 13px var(--body); border-radius: 999px; clip-path: none; }
+.coords { display: none; }
+@media (max-width: 759px) { body.panel-open #toast { opacity: 0 !important; } }
