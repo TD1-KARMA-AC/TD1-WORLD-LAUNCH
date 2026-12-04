@@ -5655,10 +5655,54 @@ function openStation() {
 /* ------------------------------------------------------------------ the growing world */
 // Today's buildings rise through the day: by midnight they are finished, and tomorrow's sites break ground.
 const _gM = new THREE.Matrix4(), _gS = new THREE.Vector3();
+// Today's building sites, seen from orbit: a soft pillar of light over each, fading as the site is finished.
+const buildSites = (() => {
+  const today = PLACES.filter((pl) => pl.born === WORLD_DAY);
+  const geo = new THREE.CylinderGeometry(0.0009, 0.0048, 0.21, 12, 1, true);
+  geo.translate(0, 0.105, 0);
+  const tex = (() => { // bright at the ground, gone at the top
+    const c = document.createElement('canvas'); c.width = 4; c.height = 64;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 0, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const siteGlow = glowTexture([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(255,255,255,0.55)'], [0.5, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]);
+  const list = today.map((pl) => {
+    const col = new THREE.Color(pl.colony ? '#7fd8ff' : REGIONS[pl.region] ? REGIONS[pl.region].color : '#c1a2ff').lerp(new THREE.Color('#ffffff'), 0.35);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const d = pl.dir.clone().normalize();
+    m.position.copy(d).multiplyScalar(surfaceRadius(d));
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    m.renderOrder = 2;
+    planet.add(m);
+    // and a glow on the ground that reads from any angle (a pillar seen end-on is a dot)
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: siteGlow, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.position.copy(d).multiplyScalar(surfaceRadius(d) + 0.004);
+    glow.scale.setScalar(0.11);
+    planet.add(glow);
+    return { m, glow, seed: Math.random() * 6 };
+  });
+  return { list, done: false };
+})();
+function stepSites(p) {
+  if (buildSites.done) return;
+  const fade = 1 - THREE.MathUtils.smoothstep(p, 0.85, 1); // they go out as the day's build finishes
+  const t = clock.elapsedTime;
+  buildSites.list.forEach((s) => {
+    const pulse = 0.7 + 0.3 * Math.sin(t * 1.7 + s.seed);
+    s.m.material.opacity = 0.9 * fade * pulse;
+    s.glow.material.opacity = 0.75 * fade * pulse;
+    s.m.visible = s.glow.visible = fade > 0.01;
+  });
+  if (fade <= 0.01) buildSites.done = true;
+}
 let growTick = 0;
 function stepGrowth() {
-  if (!towns.rising.length || growTick++ % 30) return;
-  const p = worldClock() % 1;
+  // how far through today's build: never wraps back to 0 when the world's day rolls over mid-visit (time or fuel)
+  const p = THREE.MathUtils.clamp(worldClock() - WORLD_DAY, 0, 1);
+  stepSites(p);
+  if (growTick++ % 30 || !towns.rising.length) return;
   const touched = new Set();
   towns.rising.forEach((b) => {
     const k = THREE.MathUtils.clamp((p - b.delay) / 0.3, 0, 1);
@@ -5960,7 +6004,7 @@ if (/blacktest/.test(location.hash)) { // for testing: one object that outputs i
   planet.add(bad);
 }
 if (/dev/.test(location.hash) || /td1dev/.test(location.search)) {
-  window.td1 = { voyage, fuelHalo, lifeClock, openFuel, openCiv, launchRocket, launchFerry, station, nova, THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
+  window.td1 = { buildSites, voyage, fuelHalo, lifeClock, openFuel, openCiv, launchRocket, launchFerry, station, nova, THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
 }
 
 /* ------------------------------------------------------------------ no WebGL: still a usable site */
