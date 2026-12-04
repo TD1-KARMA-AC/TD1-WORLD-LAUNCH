@@ -838,3 +838,6 @@ body:not(.entered) #powered-fixed, body.cine #powered-fixed, body.panel-open #po
 #skip { font: 600 13px var(--body); border-radius: 999px; clip-path: none; }
 .coords { display: none; }
 @media (max-width: 759px) { body.panel-open #toast { opacity: 0 !important; } }
+
+.label.rework .era { color: #fcd34d; }
+.label.rework::after { background: linear-gradient(rgba(252, 211, 77, 0.85), rgba(252, 211, 77, 0)); }

@@ -1157,7 +1157,7 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
       const rn = rng(seed + 1), set = NAMES[region];
       return set ? set[0][Math.floor(rn() * set[0].length)] + set[1][Math.floor(rn() * set[1].length)] : '';
     };
-    const raise = (region, size, born, name) => {
+    const raise = (region, size, born, name, rebuild = false) => {
       const si = region === UNCH ? REGIONS.length : region;
       const site = sites[si] && sites[si][next[si]];
       if (!site || PLACES.length >= TOWN_MAX) return null;
@@ -1166,13 +1166,25 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
       const age = WORLD_DAY - born;
       const top = PAINT_T[region === UNCH ? 5 : region].top * k * (0.8 + 0.2 * Math.min(1, age / 40)); // towns keep growing taller for a month or so
       const rr = rng(site.seed);
-      buildTown(site.c, region === UNCH ? 5 : region, rad, top, null, rr, born === WORLD_DAY && WORLD_DAY > 0);
-      const place = { dir: site.c, region, rad, born, name: name || autoName(region, site.seed), colony: region === UNCH };
+      buildTown(site.c, region === UNCH ? 5 : region, rad, top, null, rr, (born === WORLD_DAY && WORLD_DAY > 0) || rebuild);
+      const place = { dir: site.c, region, rad, born, name: name || autoName(region, site.seed), colony: region === UNCH, rework: rebuild || undefined };
       PLACES.push(place);
       towns.lightsDots.push({ d: site.c, n: Math.round(60 + rad * 9000), spread: rad * 0.8, b: 0.7 });
       return place;
     };
-    for (let i = 0; i < BASE; i++) REGIONS.forEach((R, ri) => raise(ri, ['small', 'medium', 'large'][(i + ri) % 3], -60));
+    // Rework (TD1 5 Dec 2026: the robots remove what doesn't work): some days they take down one of the first towns and
+    // rebuild it better. Mindy Cloud says where and why; without it, the world's own plan does it about every fourth day.
+    const todayRaw = planned.get(WORLD_DAY);
+    const rw = todayRaw && todayRaw.rework && regionIx(todayRaw.rework.region) >= 0 && regionIx(todayRaw.rework.region) < REGIONS.length
+      ? { ri: regionIx(todayRaw.rework.region), why: typeof todayRaw.rework.why === 'string' ? todayRaw.rework.why.slice(0, 160) : '' }
+      : (WORLD_DAY > 55 && WORLD_DAY % 4 === 1 ? { ri: WORLD_DAY % REGIONS.length, why: '' } : null);
+    const rwIndex = rw ? Math.floor(rng(WORLD_DAY * 313 + 9)() * BASE) : -1;
+    towns.rework = null;
+    for (let i = 0; i < BASE; i++) REGIONS.forEach((R, ri) => {
+      const again = !!rw && ri === rw.ri && i === rwIndex;
+      const pl = raise(ri, ['small', 'medium', 'large'][(i + ri) % 3], -60, '', again);
+      if (again && pl) towns.rework = { place: pl, why: rw.why };
+    });
     towns.days = [];
     for (let day = 1; day <= WORLD_DAY; day++) {
       const plan = planned.get(day) || autoPlan(day);
@@ -5279,7 +5291,7 @@ function civHtml() {
   const recent = towns.days.slice(-7).reverse();
   return header({ name: 'The Civilisation', era: `Day ${WORLD_DAY}`, color: '#C9B8FF', tagline: 'A world the robots are building for themselves.', intro: dayNews() })
     + `<section><div class="civ-stats"><div><b>${fmtN(civ.pop)}</b><span>robots living here</span></div><div><b>${PLACES.length}</b><span>towns</span></div><div><b>${civ.regions.reduce((s, g) => s + g.built, 0)}</b><span>going up today</span></div></div></section>`
-    + `<section><h3>Today</h3><p class="civ-event">${esc(civ.event.text)}</p></section>`
+    + `<section><h3>Today</h3><p class="civ-event">${esc(civ.event.text)}</p>${towns.rework ? `<p class="civ-event">Rebuilding ${esc(towns.rework.place.name)} in ${esc(REGIONS[towns.rework.place.region].name)}${towns.rework.why ? `: ${esc(towns.rework.why)}` : ': it wasn’t working as well as it should, so it comes down and goes up better.'}</p>` : ''}</section>`
     + civVoyageHtml()
     + civFuelHtml()
     + `<section><h3>The continents</h3><ul class="civ-regions">${civ.regions.map((g) => `<li style="--c:${REGIONS[g.ri].color}"><button type="button" class="jump" data-region="${g.ri}">${esc(REGIONS[g.ri].name)}</button><span>${g.towns} towns · ${fmtN(g.pop)} robots</span><span>makes <i style="--k:${RES_COL[g.ri].getStyle()}"></i>${esc(RES[g.ri].many)} · ${fmtN(g.make)} a day</span></li>`).join('')}</ul></section>`
@@ -5661,7 +5673,7 @@ function openStation() {
 const _gM = new THREE.Matrix4(), _gS = new THREE.Vector3();
 // Today's building sites, seen from orbit: a soft pillar of light over each, fading as the site is finished.
 const buildSites = (() => {
-  const today = PLACES.filter((pl) => pl.born === WORLD_DAY);
+  const today = PLACES.filter((pl) => pl.born === WORLD_DAY || pl.rework);
   const geo = new THREE.CylinderGeometry(0.0009, 0.0048, 0.21, 12, 1, true);
   geo.translate(0, 0.105, 0);
   const tex = (() => { // bright at the ground, gone at the top
@@ -5750,6 +5762,10 @@ function announceDay() {
 towns.days.length && towns.days[towns.days.length - 1].made.forEach((p) => {
   addLabel(`<span class="era">New · Day ${WORLD_DAY}</span><span class="nm">${esc(p.name || 'New town')}</span>`, 'region newtown', () => p.dir.clone().multiplyScalar(surfaceRadius(p.dir) + 0.01), () => landNear(p.dir));
 });
+if (towns.rework) { // the town they're rebuilding today wears a tag too
+  const p = towns.rework.place;
+  addLabel(`<span class="era">Rebuilding · Day ${WORLD_DAY}</span><span class="nm">${esc(p.name || 'Old town')}</span>`, 'region newtown rework', () => p.dir.clone().multiplyScalar(surfaceRadius(p.dir) + 0.01), () => landNear(p.dir));
+}
 { const d = $('#intro-day'); if (d) d.textContent = String(WORLD_DAY); }
 if (hudEls.day) { hudEls.day.textContent = `Day ${WORLD_DAY}`; hudEls.day.parentElement.addEventListener('click', openCiv); }
 // Today: what the robots are building, how far through the world's day they are, and whether anyone has fuelled them.
@@ -5759,7 +5775,9 @@ function todayLine() {
   const plan = todayPlan();
   const made = (towns.days[towns.days.length - 1] || { made: [] }).made.filter((p) => p.born === WORLD_DAY);
   const names = made.map((p) => p.name).filter(Boolean);
-  if (names.length) return `Building ${names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' and ')}`;
+  const re = towns.rework && towns.rework.place.name;
+  if (names.length) return `Building ${names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' and ')}${re && names.length < 2 ? `, rebuilding ${re}` : ''}`;
+  if (re) return `Rebuilding ${re}`;
   if (plan && plan.event) return plan.event.text;
   return 'Finishing what they started';
 }
