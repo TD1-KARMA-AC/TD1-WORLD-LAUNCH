@@ -409,6 +409,9 @@ scene.add(planet);
 const landFaces = []; // per land face: { c: centroid (unit), r: radius, region, h }
 const byRegion = Array.from({ length: REGIONS.length + 1 }, () => []);
 
+// One number per point on a unit sphere, for finding shared corners: x, y, z rounded to 1e-4 (corners are ~0.01 apart
+// at the finest detail), 15 bits each. A text key per corner cost ~0.5 s on a Pixel 9 Pro across 475,000 corners.
+const vkey = (x, y, z) => (Math.round(x * 1e4) + 10000) * 1073741824 + (Math.round(y * 1e4) + 10000) * 32768 + (Math.round(z * 1e4) + 10000);
 function buildLand() {
   const detail = isSmall() || isTouch ? 88 : 136; // finer land: smoother hills up close
   const ico = new THREE.IcosahedronGeometry(1, detail);
@@ -417,7 +420,7 @@ function buildLand() {
   const verts = [], index = [];
   const sample = (i) => {
     const x = src.getX(i), y = src.getY(i), z = src.getZ(i);
-    const key = `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+    const key = vkey(x, y, z);
     let v = cache.get(key);
     if (!v) {
       const t = terrain(x, y, z);
@@ -1254,12 +1257,16 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
   const r = rng(77777);
+  const glowBuf = new Uint8ClampedArray(W * H); // caps at 255 per add, like the canvas did
   const plot = (d, a) => {
     const lat = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)), lon = Math.atan2(-d.z, d.x);
     const x = (lon / (Math.PI * 2) + 0.5) * W, y = (0.5 - lat / Math.PI) * H;
     const wpx = Math.max(1, Math.round(1 / Math.max(0.2, Math.cos(lat))));
-    g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-    g.fillRect(Math.floor(x), Math.floor(y), wpx, 1);
+    // added up in an array and painted once below: thousands of fillRects cost ~0.25 s on a Pixel 9 Pro
+    const px = Math.floor(x), py = Math.floor(y);
+    if (py < 0 || py >= H) return;
+    const add = Math.round(255 * a);
+    for (let k = Math.max(0, px), e = Math.min(W, px + wpx); k < e; k++) glowBuf[py * W + k] += add;
   };
   const cluster = (c, n, spread, b) => {
     for (let k = 0; k < n; k++) {
@@ -1291,6 +1298,11 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
       });
   });
   towns.lightsDots.forEach((v) => cluster(v.d, v.n, v.spread, v.b));
+  { // paint the lights: what 'lighter' fillRects of white on black added up to
+    const img = g.createImageData(W, H), px = img.data; // the canvas was plain black until now
+    for (let i = 0, o = 0; i < glowBuf.length; i++, o += 4) { const v = glowBuf[i]; px[o] = px[o + 1] = px[o + 2] = v; px[o + 3] = 255; }
+    g.putImageData(img, 0, 0);
+  }
   g.globalCompositeOperation = 'source-over';
   try { // a soft glow around everything
     g.globalCompositeOperation = 'lighter';
@@ -2058,7 +2070,7 @@ const mindaloo = new THREE.Group();
     const tmp = new THREE.Vector3(), cc = new THREE.Color();
     const vert = (i) => {
       const x = src.getX(i), y = src.getY(i), z = src.getZ(i);
-      const key = `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+      const key = vkey(x, y, z);
       let idx = map.get(key);
       if (idx !== undefined) return idx;
       tmp.set(x, y, z);
