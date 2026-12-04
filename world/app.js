@@ -418,8 +418,58 @@ const byRegion = Array.from({ length: REGIONS.length + 1 }, () => []);
 // One number per point on a unit sphere, for finding shared corners: x, y, z rounded to 1e-4 (corners are ~0.01 apart
 // at the finest detail), 15 bits each. A text key per corner cost ~0.5 s on a Pixel 9 Pro across 475,000 corners.
 const vkey = (x, y, z) => (Math.round(x * 1e4) + 10000) * 1073741824 + (Math.round(y * 1e4) + 10000) * 32768 + (Math.round(z * 1e4) + 10000);
+/* The land never changes, so once built it is kept in the browser (IndexedDB) and the next visit loads it instead of
+   working out 250,000 points of terrain again (~1 s on a Pixel 9 Pro). The key is a fingerprint of the code and data
+   that shape the land, so any change to them builds it fresh. Faces are kept at full precision: town sites are picked
+   from them, and a rounded copy could move a town. */
+const LAND_DETAIL = isSmall() || isTouch ? 88 : 136;
+const LAND_KEY = (() => {
+  const src = [buildLand, terrain, elevation, relief, fbm, vnoise, hash3].map((f) => String(f)).join('|') + JSON.stringify(REGIONS) + LAND_DETAIL;
+  let h = 5381;
+  for (let i = 0; i < src.length; i++) h = (Math.imul(h, 33) ^ src.charCodeAt(i)) >>> 0;
+  return `land-${LAND_DETAIL}-${h.toString(36)}`;
+})();
+function landDb() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open('td1-world', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('land');
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+const LAND_CACHED = /nocache/.test(location.hash) ? null : await Promise.race([
+  landDb().then((db) => new Promise((res) => {
+    const rq = db.transaction('land').objectStore('land').get(LAND_KEY);
+    rq.onsuccess = () => res(rq.result || null);
+    rq.onerror = () => res(null);
+  })).catch(() => null),
+  new Promise((res) => setTimeout(() => res(null), 600)),
+]);
+function saveLand(data) {
+  const go = () => landDb().then((db) => {
+    const tx = db.transaction('land', 'readwrite');
+    const st = tx.objectStore('land');
+    st.clear(); // only the current land is kept
+    st.put(data, LAND_KEY);
+  }).catch(() => {});
+  (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(go, { timeout: 8000 });
+}
 function buildLand() {
-  const detail = isSmall() || isTouch ? 88 : 136; // finer land: smoother hills up close
+  const detail = LAND_DETAIL; // finer land: smoother hills up close
+  const g = new THREE.BufferGeometry();
+  if (LAND_CACHED) { // a return visit: the land as it was built last time
+    const d = LAND_CACHED;
+    g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(d.nrm, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(d.col, 3));
+    g.setAttribute('aRegion', new THREE.BufferAttribute(d.reg, 1));
+    g.setIndex(new THREE.BufferAttribute(d.index, 1));
+    const f = d.faces;
+    for (let i = 0; i < f.length; i += 6) {
+      const face = { c: new THREE.Vector3(f[i], f[i + 1], f[i + 2]), r: f[i + 3], region: f[i + 5], h: f[i + 4] };
+      landFaces.push(face); byRegion[face.region].push(face);
+    }
+  } else {
   const ico = new THREE.IcosahedronGeometry(1, detail);
   const src = ico.attributes.position;
   const cache = new Map();
@@ -451,7 +501,6 @@ function buildLand() {
   ico.dispose();
 
   // Light the land as if its mountains were full height, then lay it almost flat: real relief, no cliffs.
-  const g = new THREE.BufferGeometry();
   const bumpPos = new Float32Array(verts.length * 3), pos = new Float32Array(verts.length * 3);
   verts.forEach((v, i) => {
     const rb = 1 + Math.max(-0.02, v.bump) * 0.9, r = 1 + v.e;
@@ -495,6 +544,12 @@ function buildLand() {
   });
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aRegion', new THREE.BufferAttribute(reg, 1));
+  { // keep it for next time
+    const faces = new Float64Array(landFaces.length * 6);
+    landFaces.forEach((fc, i) => faces.set([fc.c.x, fc.c.y, fc.c.z, fc.r, fc.h, fc.region], i * 6));
+    saveLand({ pos, nrm: normals.array, col, reg, index: g.index.array, faces });
+  }
+  }
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.0, transparent: true });
   mat.userData.uHi = { value: -10 };
