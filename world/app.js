@@ -3791,6 +3791,7 @@ const MENU = [
     ...REGIONS.map((r, i) => ({ id: r.id, name: r.name, sub: r.era, color: r.color, go: () => selectRegion(i) })),
     { id: 'civ', name: 'The Civilisation', sub: `Day ${WORLD_DAY}: the robots’ world`, color: '#C9B8FF', go: () => openCiv() },
     { id: 'fuel', name: 'Fuel the robots', sub: 'Speed up their day', color: '#FFD48A', go: () => openFuel() },
+    { id: 'about', name: 'About TD1.WORLD', sub: 'Who builds this', color: '#C1A2FF', go: () => { location.href = 'about/'; } },
     { id: 'nova', name: 'The Next World', sub: 'Not reached yet', color: '#C9B8FF', go: () => openNova() },
     { id: 'core', name: 'Karma Core', sub: 'The heart of the world', color: CORE.color, go: () => enterCore() },
     { id: 'ocean', name: 'Ocean of Data', sub: 'Between everything', color: OCEAN.color, go: () => selectOcean(latLon(-30, -60)) },
@@ -5810,6 +5811,22 @@ function openFuel() {
         <span class="fb">${t.big}</span><span class="fk">${t.speed}</span><span class="fl">${open[t.id] === false ? 'Today’s tank is full' : t.line}</span><span class="fu">$${t.usd}</span></a>`).join('')}</div>
       <p class="fuel-fine">Nothing with mass reaches light speed, so each fuel gets closer: by the twin paradox, an hour for you at 86.6% of light speed is two hours back home, where the robots work. Beyond that there’s no faster, only a shortcut.</p>
       <p class="fuel-fine">Sign in with your TD1.WORLD account, the same one you use for Mindaloo AC, and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
+}
+// The TD1.WORLD account (one account with Mindaloo AC, kept on mindaloo.ac). Coming back from it, ?account=1 means
+// signed in, ?account=0 signed out; the world remembers which, so the top bar says Account or Sign in.
+{
+  const q = new URLSearchParams(location.search);
+  const a = q.get('account');
+  if (a === '1' || a === '0') {
+    try { localStorage.setItem('td1-account', a); } catch (e) { /* private browsing: just this visit */ }
+    q.delete('account');
+    history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+    if (a === '1') setTimeout(() => toast('You’re signed in to TD1.WORLD.', 4200), 4200);
+  }
+  let signed = a === '1';
+  try { signed = signed || localStorage.getItem('td1-account') === '1'; } catch (e) { /* fine */ }
+  const btn = $('#nav-account');
+  if (btn && signed && a !== '0') { btn.textContent = 'Account'; btn.href = 'https://mindaloo.ac/world/account?view=1'; }
 }
 // Back from paying: thank them, and let the robots show it.
 {

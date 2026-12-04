@@ -788,3 +788,6 @@ body:not(.entered) #powered-fixed, body.cine #powered-fixed, body.panel-open #po
 #begin { border-radius: 999px; clip-path: none; font-size: 16px; font-weight: 600; padding: 15px 28px; }
 #menu-btn { border-radius: 999px; clip-path: none; }
 #see-products { font-family: var(--body); letter-spacing: 0; text-transform: none; }
+
+#nav-account { color: var(--ink); }
+@media (max-width: 420px) { #nav-about { display: none; } } /* the smallest phones: Sign in, Get in touch and sound fit; About is in the menu */
