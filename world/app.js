@@ -4806,6 +4806,7 @@ function updateLabels() {
     if (l.show && !l.show()) vis = 0;
     if (selected && selected.kind === 'nova' && !l.el.classList.contains('nova-mini')) vis = 0; // out at their world, everything else's names stay quiet
     if (selected && selected.kind === 'mindaloo' && l.el.classList.contains('mindaloo')) vis = 0; // you're right there: no need for its name tag
+    if (!Number.isFinite(vis)) vis = 0; // a label with no position yet (NaN) stays hidden instead of throwing and stopping the frame
     // fade out at the screen edges and clear of the top bar and the Explore button, so labels never clip or overlap the UI
     const s = vis > 0.005 ? toScreen(p) : null;
     if (s && s.z > 1) vis = 0; // behind you
@@ -4819,7 +4820,7 @@ function updateLabels() {
     if (op !== l.op) { l.el.style.opacity = op; l.op = op; }
     const pe = vis > 0.4 ? 'auto' : 'none';
     if (pe !== l.pe) { l.el.style.pointerEvents = pe; l.pe = pe; }
-    if (vis < 0.005) return; // hidden: no need to move it
+    if (vis <= 0.005 || !s) return; // hidden: no need to move it
     const tr = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     if (tr !== l.tr) { l.el.style.transform = tr; l.tr = tr; }
   });
