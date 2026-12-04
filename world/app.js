@@ -5854,6 +5854,7 @@ if (hudEls.day) { hudEls.day.textContent = `Day ${WORLD_DAY}`; hudEls.day.parent
 // Today: what the robots are building, how far through the world's day they are, and whether anyone has fuelled them.
 // Minimal on purpose: one line, a bar, and a Fuel button.
 const todayEl = $('#hud-today');
+let todayTick = () => {};
 function todayLine() {
   const plan = todayPlan();
   const made = (towns.days[towns.days.length - 1] || { made: [] }).made.filter((p) => p.born === WORLD_DAY);
@@ -5888,8 +5889,35 @@ if (todayEl) {
     todayEl.classList.toggle('fuelled', !!b);
   };
   tick();
+  todayTick = tick;
   setInterval(tick, fuelActive().length ? 5000 : 30000);
 }
+
+// Live while you watch: every 90 s (page visible) the world asks for the latest fuel. Someone fuels, and everyone watching
+// sees it at once: a notice, the robots hurry, the glow and the Today card. A new world day says so on the card.
+let newDayShown = false;
+setInterval(async () => {
+  if (document.hidden || !FUEL) return;
+  if (!newDayShown && Math.floor(worldClock()) > WORLD_DAY && todayEl) {
+    newDayShown = true;
+    $('#hud-today-what').textContent = `Day ${Math.floor(worldClock())} has begun. Tap to see what they’re building`;
+    $('#hud-today-open').onclick = (e) => { e.stopImmediatePropagation(); location.reload(); };
+  }
+  const g = await getJson(GROWTH_CLOUD);
+  if (!g || !g.fuel || !Array.isArray(g.fuel.boosts)) return;
+  const key = (b) => `${b.at}:${b.tier}`;
+  const known = new Set(FUEL.boosts.map(key));
+  const fresh = g.fuel.boosts.filter((b) => !known.has(key(b)));
+  FUEL.boosts = g.fuel.boosts;
+  FUEL.open = g.fuel.open || FUEL.open;
+  if (!fresh.length) return;
+  lifeClock.speed = fuelSpeed(srvNow());
+  todayTick();
+  const b = fresh[fresh.length - 1];
+  const t = FUEL_TIERS.find((x) => x.id === b.tier);
+  if (t) toast(`${b.by || 'Someone'} just fuelled the robots: ${t.id === 'wormhole' ? 'through a wormhole, today’s build is finished' : `${t.big} for an hour`}.`, 7000);
+  launchRocket(clock.elapsedTime);
+}, 90000);
 
 /* ------------------------------------------------------------------ fuel: speed up the robots' day */
 // Paying happens on mindaloo.ac (sign in with Mindaloo AC, then Stripe); the panel here explains and links there.
