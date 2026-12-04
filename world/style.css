@@ -1,6 +1,4 @@
-/* TD1.WORLD — world-control HUD.
-   An instrument console for a living planet: hairline frames, cut corners, live telemetry.
-   Display: Chakra Petch. Body: IBM Plex Sans. Data: IBM Plex Mono. */
+/* TD1.WORLD: the console for a living planet. Its look is Mindaloo AC's (the skin at the end of this file). */
 :root {
   --bg: #03040a;
   --ink: #e8ecf6;
@@ -237,7 +235,7 @@ body.menu-open #dock { opacity: 1; transform: none; }
 #panel-body { position: relative; overflow-y: auto; padding: 24px 24px 30px; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; }
 
 .ph .kicker { font: 500 11px var(--data); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c); }
-.ph .kicker::before { content: '// '; opacity: 0.6; }
+.ph .kicker::before { content: none; }
 .ph .coords { margin-top: 4px; font: 400 10.5px var(--data); letter-spacing: 0.1em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .ph h2 { margin-top: 10px; font: 700 32px/1.02 var(--display); letter-spacing: 0.01em; padding-right: 36px; text-wrap: balance; }
 .ph .tag { margin-top: 8px; font: 500 15px var(--body); color: color-mix(in srgb, var(--c) 55%, #fff); }
@@ -708,16 +706,16 @@ body.panel-open #walk-btn, body.menu-open #walk-btn { opacity: 0; pointer-events
   clip-path: var(--chamfer-s); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, transparent), rgba(10, 14, 30, 0.7) 60%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
 .fuel-tier:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--c), 0 0 24px color-mix(in srgb, var(--c) 28%, transparent); }
-.fuel-tier.surge { --c: #7fd8ff; } .fuel-tier.overdrive { --c: #c1a2ff; } .fuel-tier.lightspeed { --c: #fff4d6; }
+.fuel-tier.spark { --c: #7dd3fc; } .fuel-tier.surge { --c: #a78bfa; } .fuel-tier.overdrive { --c: #f9a8d4; } .fuel-tier.wormhole { --c: #fcd34d; }
 .fuel-tier .fk { font: 500 9.5px var(--data); letter-spacing: 0.18em; text-transform: uppercase; color: var(--c); }
 .fuel-tier .fb { font: 700 26px/1.05 var(--display); }
-.fuel-tier.lightspeed .fb { font-size: 18px; line-height: 1.25; text-shadow: 0 0 14px rgba(255, 236, 190, 0.6); }
+.fuel-tier.wormhole .fb { font-size: 21px; line-height: 1.2; background: linear-gradient(120deg, #fde68a, #f9a8d4 60%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .fuel-tier .fl { font-size: 12px; color: #b9c1d8; line-height: 1.4; }
 .fuel-tier .fu { margin-top: auto; padding-top: 6px; font: 600 16px var(--display); }
 .fuel-tier.closed { opacity: 0.45; pointer-events: none; }
 .fuel-fine { font-size: 12px; color: #8a93ad; margin: 0; }
 
-/* light speed: star streaks rushing out from the middle, once, when someone fuels it */
+/* the wormhole: star streaks rushing out from the middle, once, when someone takes it */
 .warp { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; animation: warp-fade 4.2s ease forwards; }
 .warp i { position: absolute; left: 50%; top: 50%; width: 46vmax; height: 2px; transform-origin: 0 50%;
   background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,244,214,0.95) 70%, #fff);
@@ -729,3 +727,64 @@ body.panel-open #walk-btn, body.menu-open #walk-btn { opacity: 0; pointer-events
 .label.newtown { margin-top: -26px; }
 .label.newtown::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 1px; height: 12px;
   background: linear-gradient(rgba(127, 216, 255, 0.85), rgba(127, 216, 255, 0)); pointer-events: none; }
+
+/* ================================================================ the Mindy Cloud look (TD1 5 Dec 2026)
+   TD1.WORLD shares Mindaloo AC's design language (mindaloo-os os/design/tokens.json): the system's own display face,
+   soft rounded glass, the orb colours. This layer re-skins the whole console: every cut corner becomes a rounded one
+   (the corners all come from --chamfer), the instrument fonts become the system face. */
+:root {
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+  --data: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+  --chamfer: inset(0 round 22px);
+  --chamfer-s: inset(0 round 14px);
+  --panel: rgba(14, 18, 32, 0.72);
+  --hair: rgba(255, 255, 255, 0.08);
+  --hair-2: rgba(255, 255, 255, 0.14);
+  --orb: linear-gradient(120deg, #2dd4bf, #6366f1 55%, #ec4899);
+}
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+/* labels and telemetry: quieter, less "terminal" */
+.label .nm { font-weight: 600; letter-spacing: 0.06em; }
+.label .era, #hud, #hud .today .t-k, .sys, .g-sub, .kicker { letter-spacing: 0.08em; }
+#hud { font-size: 11px; }
+#panel, .panel, #dock, .top nav a, .top nav button, #menu-btn { backdrop-filter: blur(28px) saturate(1.4); -webkit-backdrop-filter: blur(28px) saturate(1.4); }
+/* headings in the panels: big, light, Apple-calm */
+#panel-body h2, .ph h2 { font-weight: 650; letter-spacing: -0.01em; }
+#intro h1 { font-weight: 700; letter-spacing: -0.02em; }
+#intro h1 em { font-style: normal; background: var(--orb); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand b, #gate-title, #cine .title b { letter-spacing: 0.04em; font-weight: 700; }
+
+/* powered by: Mindaloo AC and Karma Core */
+.powered { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--body); letter-spacing: 0.02em; color: var(--ink-2); text-decoration: none; }
+.powered b { font-weight: 600; color: var(--ink); }
+.powered i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #c1a2ff 45%, #6366f1); box-shadow: 0 0 12px rgba(193, 162, 255, 0.6); }
+#gate .powered { margin-top: 26px; justify-content: center; }
+#intro .powered { margin-top: 18px; }
+#powered-fixed { position: fixed; right: 22px; bottom: 96px; z-index: 11; opacity: 0.85; }
+#powered-fixed:hover { opacity: 1; }
+body:not(.entered) #powered-fixed, body.cine #powered-fixed, body.panel-open #powered-fixed { opacity: 0; pointer-events: none; }
+@media (max-width: 759px) { #powered-fixed { display: none; } }
+/* the gate and the opening title: Apple-calm type, no terminal spacing */
+#gate h1, #gate-title { letter-spacing: 0.02em; margin-right: 0; font-weight: 700; }
+#gate h1 span, #cine .title b span { font-weight: 600; }
+#gate .g-sub, #cine .title p { font-size: 13px; letter-spacing: 0.04em; text-transform: none; margin-right: 0; color: var(--ink-2); }
+#cine .title b { letter-spacing: 0.02em; margin-right: 0; }
+#enter { letter-spacing: 0.02em; text-transform: none; font-size: 15px; border-radius: 999px; clip-path: none; }
+.cta { letter-spacing: 0.02em; text-transform: none; }
+#hud .today .t-fuel, .top nav a, .top nav button { letter-spacing: 0.02em; text-transform: none; }
+
+/* the fuel panel and the Today card, in the shared look */
+.fuel-tier { border-radius: 18px; clip-path: none; }
+.fuel-tier .fb { letter-spacing: -0.02em; }
+.fuel-tier .fk { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; text-transform: none; margin-top: 2px; }
+.fuel-fine + .fuel-fine { margin-top: 6px; }
+#hud .today { border-radius: 18px; clip-path: none; border-color: rgba(255, 255, 255, 0.1); background: rgba(14, 18, 32, 0.62); backdrop-filter: blur(28px) saturate(1.4); -webkit-backdrop-filter: blur(28px) saturate(1.4); }
+#hud .today .t-k { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0.01em; }
+#hud .today .t-fuel { border-radius: 999px; clip-path: none; color: #fff; background: linear-gradient(120deg, #2dd4bf, #6366f1 55%, #ec4899); box-shadow: 0 6px 22px rgba(99, 102, 241, 0.4); font-size: 12px; padding: 8px 14px; }
+#hud .today .t-bar { border-radius: 2px; overflow: hidden; }
+#hud .today .t-bar i { background: linear-gradient(90deg, #2dd4bf, #6366f1, #ec4899); }
+#begin, #menu-btn, #menu-btn span, #walk-btn, #walk-ui button, #tour button, .t-act { letter-spacing: 0.01em; text-transform: none; font-family: var(--display); }
+#begin { border-radius: 999px; clip-path: none; font-size: 16px; font-weight: 600; padding: 15px 28px; }
+#menu-btn { border-radius: 999px; clip-path: none; }
+#see-products { font-family: var(--body); letter-spacing: 0; text-transform: none; }

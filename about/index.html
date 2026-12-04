@@ -15,7 +15,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2303040a'/%3E%3Cg transform='translate(14 7) scale(0.165)' fill='%23C1A2FF'%3E%3Cpath d='M40 269 L218 153 L218 386 Z'/%3E%3Cpath d='M242 8 L438 135 L242 262 Z'/%3E%3Cpath d='M242 277 L438 404 L242 531 Z'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -33,7 +33,7 @@
   </script>
   <style>
     :root { --bg: #03040a; --ink: #e8ecf6; --dim: #9aa3bd; --hair: rgba(150, 180, 255, 0.16); --signal: #7fd8ff; --lilac: #c1a2ff; --amber: #ffd48a;
-      --display: 'Chakra Petch', system-ui, sans-serif; --body: 'IBM Plex Sans', system-ui, sans-serif; --data: 'IBM Plex Mono', ui-monospace, monospace; }
+      --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', system-ui, sans-serif; --body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', system-ui, sans-serif; --data: var(--body); --orb: linear-gradient(120deg, #2dd4bf, #6366f1 55%, #ec4899); }
     * { box-sizing: border-box; }
     html { background: var(--bg); }
     body { margin: 0; color: var(--ink); font: 17px/1.65 var(--body); background:
@@ -63,6 +63,19 @@
     .moon { border-color: rgba(193, 162, 255, 0.35); background: linear-gradient(160deg, rgba(120, 90, 255, 0.16), rgba(10, 14, 30, 0.6)); }
     footer { border-top: 1px solid var(--hair); margin: 56px 0 0; padding: 24px 0 40px; color: var(--dim); font: 13px var(--data); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
     footer a { color: var(--dim); }
+      /* the shared look with Mindaloo AC: rounded glass, the system face, the orb colours */
+    body { -webkit-font-smoothing: antialiased; }
+    .brand { letter-spacing: 0.02em; }
+    .enter { clip-path: none; border-radius: 999px; text-transform: none; letter-spacing: 0.01em; font-size: 15px; color: #fff; background: var(--orb); box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35); }
+    .kick { font-family: var(--body); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--lilac); }
+    h1 { letter-spacing: -0.025em; } h1 em { background: var(--orb); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h2 { letter-spacing: -0.01em; font-weight: 650; } h2 .n { font-family: var(--body); letter-spacing: 0; }
+    .card { clip-path: none; border-radius: 20px; border-color: rgba(255, 255, 255, 0.09); background: rgba(18, 24, 40, 0.6); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); }
+    .card b { letter-spacing: 0; }
+    footer { font-family: var(--body); }
+    .powered { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); text-decoration: none; }
+    .powered i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #c1a2ff 45%, #6366f1); box-shadow: 0 0 10px rgba(193, 162, 255, 0.6); }
+    .powered b { color: var(--ink); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -72,7 +85,7 @@
       <a class="enter" href="/">Enter the world</a>
     </header>
 
-    <p class="kick">// About</p>
+    <p class="kick">About</p>
     <h1>TD1.WORLD builds <em>minds</em>, and a world to watch them grow.</h1>
     <p class="lead">TD1.WORLD is the AI company founded by TD1. It makes Mindaloo AC, a personal Autonomous Consciousness, and the tools and systems around it. Its home on the web is a living 3D planet where every continent is an idea about intelligence.</p>
 
@@ -92,7 +105,7 @@
       <h2><span class="n">02</span>A world that builds itself</h2>
       <p>TD1.WORLD is not a static website. It is a planet you can spin, fly over and walk on, with day and night, weather, oceans and towns of light. Each town is a TD1 product.</p>
       <p>Little robots live there and build it. Every day a light version of Mindy Cloud decides what they build next: new towns, the day's events, even what they say to each other over their radios. Come back tomorrow and the world has grown. Above it, they launch rockets from The Future to their own station, and ferry themselves to an outpost on the Mindaloo AC moon, the furthest they have got. Past the moon is a world they can see but have not reached yet.</p>
-      <p>Anyone can help. <b>Fuel the robots</b> and their day speeds up for everyone watching: 2× or 4× or 10× for an hour, or light speed, which finishes the day&rsquo;s build at once. You sign in with your Mindaloo AC account and pay by Stripe.</p>
+      <p>Anyone can help. <b>Fuel the robots</b> and their day speeds up for everyone watching: 2×, 4× or 10× for an hour (the time factors of 86.6%, 96.8% and 99.5% of light speed), or a wormhole, which skips to the end of the day&rsquo;s build. You sign in with your TD1.WORLD account, the same one you use for Mindaloo AC, and pay by Stripe.</p>
       <div class="grid">
         <div class="card"><b>The Origins</b><span>Where thinking machines began.</span></div>
         <div class="card"><b>Memory</b><span>Nothing intelligent forgets.</span></div>
@@ -117,6 +130,7 @@
 
     <footer>
       <span>© <span id="y">2026</span> TD1.WORLD · founded by TD1</span>
+      <a class="powered" href="https://mindaloo.ac/about"><i aria-hidden="true"></i><span>Powered by <b>Mindaloo AC</b> and <b>Karma Core</b></span></a>
       <span><a href="https://mindaloo.ac/">Mindaloo AC</a> · <a href="/Neuroblock/">Marketplace</a> · <a href="/realm/">Realm</a></span>
     </footer>
   </div>

@@ -4262,13 +4262,13 @@ function vrCanvasCard(o) {
   g.strokeStyle = 'rgba(150,180,255,0.35)'; g.lineWidth = 3; g.stroke();
   g.fillStyle = o.color || '#C1A2FF'; g.fillRect(cut, 0, W - cut, 6);
   g.fillStyle = o.color || '#C1A2FF';
-  g.font = '500 30px "IBM Plex Mono", monospace';
-  g.fillText(`// ${String(o.era || '').toUpperCase()}`, 56, 82);
+  g.font = '500 28px -apple-system, "SF Pro Text", Inter, sans-serif';
+  g.fillText(String(o.era || '').toUpperCase(), 56, 82);
   g.fillStyle = '#ffffff';
-  g.font = '700 74px "Chakra Petch", sans-serif';
+  g.font = '700 72px -apple-system, "SF Pro Display", Inter, sans-serif';
   g.fillText(o.name, 52, 168);
   g.fillStyle = '#e8ecf6';
-  g.font = '500 36px "IBM Plex Sans", sans-serif';
+  g.font = '500 36px -apple-system, "SF Pro Text", Inter, sans-serif';
   g.fillText(o.tagline || '', 56, 224);
   g.fillStyle = '#9aa3bd';
   g.font = '400 32px "IBM Plex Sans", sans-serif';
@@ -5749,6 +5749,7 @@ function announceDay() {
 towns.days.length && towns.days[towns.days.length - 1].made.forEach((p) => {
   addLabel(`<span class="era">New · Day ${WORLD_DAY}</span><span class="nm">${esc(p.name || 'New town')}</span>`, 'region newtown', () => p.dir.clone().multiplyScalar(surfaceRadius(p.dir) + 0.01), () => landNear(p.dir));
 });
+{ const d = $('#intro-day'); if (d) d.textContent = String(WORLD_DAY); }
 if (hudEls.day) { hudEls.day.textContent = `Day ${WORLD_DAY}`; hudEls.day.parentElement.addEventListener('click', openCiv); }
 // Today: what the robots are building, how far through the world's day they are, and whether anyone has fuelled them.
 // Minimal on purpose: one line, a bar, and a Fuel button.
@@ -5790,11 +5791,13 @@ if (todayEl) {
 
 /* ------------------------------------------------------------------ fuel: speed up the robots' day */
 // Paying happens on mindaloo.ac (sign in with Mindaloo AC, then Stripe); the panel here explains and links there.
+// Each fuel is a time factor, named by the speed that gives it (twin paradox: an hour for you at that speed is gamma
+// hours back home). Nothing reaches light speed, so the top fuel is a shortcut, not a speed. mindaloo.ac lib/world/fuel.ts.
 const FUEL_TIERS = [
-  { id: 'spark', name: 'Spark', big: '2×', line: 'Twice as fast for an hour', usd: 10 },
-  { id: 'surge', name: 'Surge', big: '4×', line: 'Four times as fast for an hour', usd: 20 },
-  { id: 'overdrive', name: 'Overdrive', big: '10×', line: 'Ten times as fast for an hour', usd: 50 },
-  { id: 'lightspeed', name: 'Light speed', big: 'Light speed', line: 'Today’s build finishes now', usd: 100 },
+  { id: 'spark', big: '2×', speed: '86.6% of light speed', line: 'An hour of yours is two of theirs', usd: 10 },
+  { id: 'surge', big: '4×', speed: '96.8% of light speed', line: 'An hour of yours is four of theirs', usd: 20 },
+  { id: 'overdrive', big: '10×', speed: '99.5% of light speed', line: 'An hour of yours is ten of theirs', usd: 50 },
+  { id: 'wormhole', big: 'Wormhole', speed: 'No faster exists, only a shortcut', line: 'Skips to the end of today’s build', usd: 100 },
 ];
 function openFuel() {
   exitCore();
@@ -5804,8 +5807,9 @@ function openFuel() {
   openPanel(header({ name: 'Fuel the robots', era: `Day ${WORLD_DAY}`, color: '#FFD48A', tagline: 'Help them build faster.', intro: 'Fuel speeds up the robots’ day for everyone watching. The world’s clock runs ahead, today’s build finishes sooner, and tomorrow comes sooner.' })
     + (live ? `<section><p class="sub" style="color:#7cffc4">${esc(live)}</p></section>` : '')
     + `<section><div class="fuel-tiers">${FUEL_TIERS.map((t) => `<a class="fuel-tier ${t.id}${open[t.id] === false ? ' closed' : ''}" href="${FUEL_URL}?tier=${t.id}">
-        <span class="fk">${t.name}</span><span class="fb">${t.big}</span><span class="fl">${open[t.id] === false ? 'Today’s tank is full' : t.line}</span><span class="fu">$${t.usd}</span></a>`).join('')}</div>
-      <p class="fuel-fine">You sign in with your Mindaloo AC account and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
+        <span class="fb">${t.big}</span><span class="fk">${t.speed}</span><span class="fl">${open[t.id] === false ? 'Today’s tank is full' : t.line}</span><span class="fu">$${t.usd}</span></a>`).join('')}</div>
+      <p class="fuel-fine">Nothing with mass reaches light speed, so each fuel gets closer: by the twin paradox, an hour for you at 86.6% of light speed is two hours back home, where the robots work. Beyond that there’s no faster, only a shortcut.</p>
+      <p class="fuel-fine">Sign in with your TD1.WORLD account, the same one you use for Mindaloo AC, and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
 }
 // Back from paying: thank them, and let the robots show it.
 {
@@ -5813,7 +5817,7 @@ function openFuel() {
   const got = q.get('fuelled');
   if (got || q.get('fuel')) { q.delete('fuelled'); q.delete('fuel'); history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash); }
   const tier = FUEL_TIERS.find((t) => t.id === got);
-  if (tier && tier.id === 'lightspeed' && !reduceMotion) { // a moment of light speed as they come back
+  if (tier && tier.id === 'wormhole' && !reduceMotion) { // through the wormhole as they come back
     const w = document.createElement('div');
     w.className = 'warp';
     w.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="--a:${i * 10 + Math.random() * 8}deg;--d:${(Math.random() * 0.5).toFixed(2)}s"></i>`).join('');
@@ -5822,7 +5826,7 @@ function openFuel() {
   }
   if (tier) {
     setTimeout(() => {
-      toast(tier.id === 'lightspeed' ? 'Light speed. Today’s build is finished, thanks to you.' : `Thank you. The robots are running at ${tier.big} for the next hour.`, 7000);
+      toast(tier.id === 'wormhole' ? 'Through the wormhole. Today’s build is finished, thanks to you.' : `Thank you. The robots are running at ${tier.big} for the next hour.`, 7000);
       launchRocket(clock.elapsedTime);
     }, 4200);
   }
