@@ -280,16 +280,15 @@ const WORLD_EPOCH = Date.UTC(2026, 9, 11, 16); // midnight, 12 Oct 2026, in Pert
 const _dayHash = location.hash.match(/day=(\d+(?:\.\d+)?)/); // #day=30 previews the world on day 30
 // What the robots build each day is decided by Mindy Cloud (mindaloo.ac/api/world/growth, written once per world day,
 // TD1 5 Dec 2026). The request starts in index.html while the 3D engine downloads, so it costs the opening nothing.
-// Days in the copy shipped with the site (or GitHub's, from scripts/grow.mjs) are kept too; Mindy Cloud's day wins.
+// Days in the copy shipped with the site are kept too; Mindy Cloud's day wins.
 // If neither answers in time the robots follow the world's own seeded plan, as always.
 const GROWTH_CLOUD = 'https://mindaloo.ac/api/world/growth';
-const GROWTH_LIVE = 'https://raw.githubusercontent.com/TD1-KARMA-AC/TD1-WORLD-LAUNCH/main/world/growth.json';
 const getJson = (url) => fetch(url, { cache: 'no-cache' }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
 const inTime = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res(null), ms))]);
 const GROWTH = await (async () => {
   const [cloud, shipped] = await Promise.all([
     inTime(window.__td1Growth || getJson(GROWTH_CLOUD), 2500),
-    inTime(getJson(GROWTH_LIVE).then((g) => g || getJson('world/growth.json')), 1500),
+    inTime(getJson('world/growth.json'), 1500), // the copy shipped with the site (same server: no extra connection)
   ]);
   const byDay = new Map();
   [shipped, cloud].forEach((g) => (g && Array.isArray(g.days) ? g.days : []).forEach((d) => { if (d && Number.isFinite(d.day)) byDay.set(d.day, d); }));
@@ -3410,6 +3409,7 @@ function specialHtml(kind) {
     return '<img class="emblem" src="world/assets/mindaloo-emblem.jpg" alt="The Mindaloo emblem: a full moon between two crescents, crowned in silver thorns, with the Mindaloo rune at its heart." width="960" height="720">'
       + header({ name: 'Mindaloo AC', era: 'Moonlight · TD1 flagship', color: '#D9CCFF', tagline: 'Autonomous Consciousness, powered by Karma Core.', intro: 'Mindaloo means moonlight, and AC stands for Autonomous Consciousness. Mindaloo AC is TD1’s flagship: a sovereign AI with its own lasting identity and memory, a spatial canvas of agents that work together, and Karma Core at its heart. As it orbits, its light falls across every continent.' })
       + acHtml(false)
+      + (outpost.days ? `<section><h3>The robots’ outpost</h3><p class="sub">The furthest the robots have got. Ferries from their station have carried them here since day ${RING_DAY}, and their lights spread across the moon a little more every day.</p><div class="civ-stats"><div><b>${outpost.days}</b><span>days here</span></div><div><b>${outpost.pct}%</b><span>outpost built</span></div><div><b>${outpost.n}</b><span>lights on</span></div></div></section>` : '')
       + (MINDALOO_URL
         ? `<a class="cta" href="${MINDALOO_URL}" target="_blank" rel="noopener">Visit Mindaloo AC ↗</a>`
         : '<span class="cta off" aria-disabled="true">Link coming soon</span>');

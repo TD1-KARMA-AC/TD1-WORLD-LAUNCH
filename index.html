@@ -59,8 +59,24 @@
   <script type="importmap">
     { "imports": { "three": "./world/vendor/three.module.min.js", "three/addons/": "./world/vendor/addons/" } }
   </script>
+  <!-- every module the world imports, fetched at once instead of in waves as each file reveals its imports -->
   <link rel="modulepreload" href="world/vendor/three.module.min.js">
   <link rel="modulepreload" href="world/app.js">
+  <link rel="modulepreload" href="world/data.js">
+  <link rel="modulepreload" href="world/products.js">
+  <link rel="modulepreload" href="world/stars.js">
+  <link rel="modulepreload" href="world/models.js">
+  <link rel="modulepreload" href="world/sound.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/EffectComposer.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/RenderPass.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/ShaderPass.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/UnrealBloomPass.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/OutputPass.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/Pass.js">
+  <link rel="modulepreload" href="world/vendor/addons/postprocessing/MaskPass.js">
+  <link rel="modulepreload" href="world/vendor/addons/shaders/CopyShader.js">
+  <link rel="modulepreload" href="world/vendor/addons/shaders/LuminosityHighPassShader.js">
+  <link rel="modulepreload" href="world/vendor/addons/shaders/OutputShader.js">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="td1-logo" viewBox="30 0 420 540"><path d="M40 269 L218 153 L218 386 Z"/><path d="M242 8 L438 135 L242 262 Z"/><path d="M242 277 L438 404 L242 531 Z"/></symbol></svg>
