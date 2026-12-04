@@ -90,7 +90,12 @@
     <div class="row"><span class="live">Live</span><span id="hud-sun">Day side</span><span class="wday">World <b id="hud-day">Day 1</b></span></div>
     <div class="row"><span>Pos <b id="hud-pos">—</b></span></div>
     <div class="row opt"><span>Alt <b id="hud-alt">—</b></span><span>Over <b id="hud-over">—</b></span></div>
-    <button type="button" class="today" id="hud-today" hidden><span class="t-k">Today</span><span class="t-what" id="hud-today-what"></span><i class="t-bar"><i id="hud-today-fill"></i></i></button>
+    <div class="today" id="hud-today" hidden>
+      <button type="button" class="t-main" id="hud-today-open"><span class="t-k">Today</span><span class="t-what" id="hud-today-what"></span></button>
+      <button type="button" class="t-fuel" id="hud-today-fuel" aria-label="Fuel the robots">Fuel</button>
+      <span class="t-boost" id="hud-today-boost" hidden></span>
+      <i class="t-bar"><i id="hud-today-fill"></i></i>
+    </div>
   </div>
 
   <aside id="panel" aria-hidden="true" aria-label="Place details">

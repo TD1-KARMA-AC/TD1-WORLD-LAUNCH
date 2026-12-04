@@ -270,12 +270,10 @@ const TOWN_GRID = 0.0045;
 const TOWN_MAX = 1023;
 const TOWN_U = { n: { value: 0 }, map: { value: null }, data: { value: null } };
 
-/* The world grows every day. Day 1 was 12 October 2026 (Perth). Each night new towns are planned (by Claude, when the
-   nightly job has a key; by the world's own seeded plan otherwise), and through the day the robots raise them. */
+/* The world grows every day. Day 1 was 12 October 2026 (Perth). Each day new towns are planned (by Mindy Cloud, see
+   GROWTH below; by the world's own seeded plan otherwise), and through the day the robots raise them. */
 const WORLD_EPOCH = Date.UTC(2026, 9, 11, 16); // midnight, 12 Oct 2026, in Perth
 const _dayHash = location.hash.match(/day=(\d+(?:\.\d+)?)/); // #day=30 previews the world on day 30
-const worldClock = () => (_dayHash ? +_dayHash[1] : Math.max(1, (Date.now() - WORLD_EPOCH) / 86400000 + 1));
-const WORLD_DAY = Math.floor(worldClock());
 // What the robots build each day is decided by Mindy Cloud (mindaloo.ac/api/world/growth, written once per world day,
 // TD1 5 Dec 2026). The request starts in index.html while the 3D engine downloads, so it costs the opening nothing.
 // Days in the copy shipped with the site (or GitHub's, from scripts/grow.mjs) are kept too; Mindy Cloud's day wins.
@@ -291,8 +289,25 @@ const GROWTH = await (async () => {
   ]);
   const byDay = new Map();
   [shipped, cloud].forEach((g) => (g && Array.isArray(g.days) ? g.days : []).forEach((d) => { if (d && Number.isFinite(d.day)) byDay.set(d.day, d); }));
-  return byDay.size ? { days: [...byDay.values()].sort((a, b) => a.day - b.day) } : (cloud || shipped);
+  const fuel = cloud && cloud.fuel && Array.isArray(cloud.fuel.boosts) ? cloud.fuel : null;
+  return byDay.size ? { days: [...byDay.values()].sort((a, b) => a.day - b.day), fuel } : (cloud || shipped);
 })();
+// Fuel (TD1 5 Dec 2026): people who fuel the robots run the world's clock ahead for everyone. Same maths as
+// mindaloo.ac lib/world/fuel.ts worldOffset(): each boost adds (speed - 1) x the time it has run; light speed jumps.
+const FUEL = (GROWTH && GROWTH.fuel) || null;
+const FUEL_URL = 'https://mindaloo.ac/world/fuel';
+const fuelSkew = FUEL && Number.isFinite(FUEL.now) ? FUEL.now - Date.now() : 0; // their clock minus ours
+const srvNow = () => Date.now() + fuelSkew;
+function fuelOffset(t) {
+  if (!FUEL) return 0;
+  let o = FUEL.baseOffsetMs || 0;
+  for (const b of FUEL.boosts) if (t >= b.at) o += (b.jumpMs || 0) + Math.max(0, b.mult - 1) * Math.min(t - b.at, b.ms);
+  return o;
+}
+function fuelActive(t = srvNow()) { return FUEL ? FUEL.boosts.filter((b) => b.mult > 1 && t >= b.at && t < b.at + b.ms) : []; }
+const fuelSpeed = (t) => fuelActive(t).reduce((v, b) => v + b.mult - 1, 1);
+const worldClock = () => (_dayHash ? +_dayHash[1] : Math.max(1, (srvNow() + fuelOffset(srvNow()) - WORLD_EPOCH) / 86400000 + 1));
+const WORLD_DAY = Math.floor(worldClock());
 const PLACES = []; // every town on the world: { dir, region, rad, product }
 const townFrame = (c) => { // the same east/north axes the shader uses
   const t1 = new THREE.Vector3().crossVectors(c, Math.abs(c.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
@@ -1162,7 +1177,7 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
         const col = raise(UNCH, 'small', day, names[Math.floor((day - 4) / 3) % names.length]);
         if (col) made.push(col);
       }
-      towns.days.push({ day, headline: typeof plan.headline === 'string' ? plan.headline.slice(0, 160) : '', made, by: planned.has(day) ? 'claude' : 'world' });
+      towns.days.push({ day, headline: typeof plan.headline === 'string' ? plan.headline.slice(0, 160) : '', made, by: planned.has(day) ? 'mindy-cloud' : 'world' });
     }
   }
   TOWN_U.n.value = Math.min(TOWN_MAX, PLACES.length);
@@ -1928,8 +1943,9 @@ function stepLife(dt, t) {
   lifeClock.acc += dt;
   const close = camWorld.length() < 1.7;
   if (!close && (lifeClock.frame++ % 4) !== 0) return;
-  const step = lifeClock.acc;
+  const step = lifeClock.acc * Math.min(4, lifeClock.speed || 1);
   lifeClock.acc = 0;
+  if ((lifeClock.frame & 63) === 0) lifeClock.speed = fuelSpeed(srvNow()); // fuelled: they visibly hurry
   stepRobots(step, t);
   stepDrones(step, t);
   stepBirds(step, t);
@@ -3753,6 +3769,7 @@ const MENU = [
   { title: 'Explore the world', items: [
     ...REGIONS.map((r, i) => ({ id: r.id, name: r.name, sub: r.era, color: r.color, go: () => selectRegion(i) })),
     { id: 'civ', name: 'The Civilisation', sub: `Day ${WORLD_DAY}: the robots’ world`, color: '#C9B8FF', go: () => openCiv() },
+    { id: 'fuel', name: 'Fuel the robots', sub: 'Speed up their day', color: '#FFD48A', go: () => openFuel() },
     { id: 'nova', name: 'The Next World', sub: 'Not reached yet', color: '#C9B8FF', go: () => openNova() },
     { id: 'core', name: 'Karma Core', sub: 'The heart of the world', color: CORE.color, go: () => enterCore() },
     { id: 'ocean', name: 'Ocean of Data', sub: 'Between everything', color: OCEAN.color, go: () => selectOcean(latLon(-30, -60)) },
@@ -5513,7 +5530,7 @@ function stepVoyage(t) {
   if (reduceMotion || !gateOpen) return;
   const dt = Math.min(0.1, Math.max(0, t - voyageT)); voyageT = t;
   if (dt <= 0) return;
-  if (t > voyage.nextRocket) { launchRocket(t); voyage.nextRocket = t + 28 + Math.random() * 26; }
+  if (t > voyage.nextRocket) { launchRocket(t); voyage.nextRocket = t + (28 + Math.random() * 26) / Math.min(4, lifeClock.speed || 1); }
   if (station.modules >= 16 && t > voyage.nextFerry) { launchFerry(t); voyage.nextFerry = t + 18 + Math.random() * 16; }
   voyage.rockets.forEach((c) => stepCraft(c, t, true));
   voyage.ferries.forEach((c) => stepCraft(c, t, false));
@@ -5629,7 +5646,8 @@ towns.days.length && towns.days[towns.days.length - 1].made.forEach((p) => {
   addLabel(`<span class="era">New · Day ${WORLD_DAY}</span><span class="nm">${esc(p.name || 'New town')}</span>`, 'region newtown', () => p.dir.clone().multiplyScalar(surfaceRadius(p.dir) + 0.01), () => landNear(p.dir));
 });
 if (hudEls.day) { hudEls.day.textContent = `Day ${WORLD_DAY}`; hudEls.day.parentElement.addEventListener('click', openCiv); }
-// Today: what the robots are building, and how far through the world's day they are. Minimal on purpose: one line.
+// Today: what the robots are building, how far through the world's day they are, and whether anyone has fuelled them.
+// Minimal on purpose: one line, a bar, and a Fuel button.
 const todayEl = $('#hud-today');
 function todayLine() {
   const plan = todayPlan();
@@ -5639,14 +5657,64 @@ function todayLine() {
   if (plan && plan.event) return plan.event.text;
   return 'Finishing what they started';
 }
+function boostLine(t = srvNow()) {
+  const act = fuelActive(t);
+  if (!act.length) return '';
+  const speed = act.reduce((v, b) => v + b.mult - 1, 1);
+  const left = Math.max(...act.map((b) => b.at + b.ms - t));
+  const by = act.map((b) => b.by).filter(Boolean);
+  return `${speed}× now${by.length ? ` · fuelled by ${by.slice(0, 2).join(' and ')}` : ''} · ${Math.max(1, Math.round(left / 60000))} min`;
+}
 if (todayEl) {
   $('#hud-today-what').textContent = todayLine();
   todayEl.hidden = false;
-  todayEl.addEventListener('click', openCiv);
-  const fill = $('#hud-today-fill');
-  const tick = () => { fill.style.width = `${Math.round(Math.min(1, worldClock() - WORLD_DAY) * 1000) / 10}%`; };
+  $('#hud-today-open').addEventListener('click', openCiv);
+  $('#hud-today-fuel').addEventListener('click', () => openFuel());
+  const fill = $('#hud-today-fill'), boost = $('#hud-today-boost');
+  const tick = () => {
+    const into = worldClock() - WORLD_DAY;
+    fill.style.width = `${Math.round(Math.min(1, into) * 1000) / 10}%`;
+    if (into >= 1) $('#hud-today-what').textContent = 'Today’s build is finished';
+    const b = boostLine();
+    boost.hidden = !b;
+    boost.textContent = b;
+    todayEl.classList.toggle('fuelled', !!b);
+  };
   tick();
-  setInterval(tick, 30000);
+  setInterval(tick, fuelActive().length ? 5000 : 30000);
+}
+
+/* ------------------------------------------------------------------ fuel: speed up the robots' day */
+// Paying happens on mindaloo.ac (sign in with Mindaloo AC, then Stripe); the panel here explains and links there.
+const FUEL_TIERS = [
+  { id: 'spark', name: 'Spark', big: '2×', line: 'Twice as fast for an hour', usd: 10 },
+  { id: 'surge', name: 'Surge', big: '4×', line: 'Four times as fast for an hour', usd: 20 },
+  { id: 'overdrive', name: 'Overdrive', big: '10×', line: 'Ten times as fast for an hour', usd: 50 },
+  { id: 'lightspeed', name: 'Light speed', big: 'Light speed', line: 'Today’s build finishes now', usd: 100 },
+];
+function openFuel() {
+  exitCore();
+  selected = { kind: 'fuel' };
+  const open = (FUEL && FUEL.open) || {};
+  const live = boostLine();
+  openPanel(header({ name: 'Fuel the robots', era: `Day ${WORLD_DAY}`, color: '#FFD48A', tagline: 'Help them build faster.', intro: 'Fuel speeds up the robots’ day for everyone watching. The world’s clock runs ahead, today’s build finishes sooner, and tomorrow comes sooner.' })
+    + (live ? `<section><p class="sub" style="color:#7cffc4">${esc(live)}</p></section>` : '')
+    + `<section><div class="fuel-tiers">${FUEL_TIERS.map((t) => `<a class="fuel-tier ${t.id}${open[t.id] === false ? ' closed' : ''}" href="${FUEL_URL}?tier=${t.id}">
+        <span class="fk">${t.name}</span><span class="fb">${t.big}</span><span class="fl">${open[t.id] === false ? 'Today’s tank is full' : t.line}</span><span class="fu">$${t.usd}</span></a>`).join('')}</div>
+      <p class="fuel-fine">You sign in with your Mindaloo AC account and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
+}
+// Back from paying: thank them, and let the robots show it.
+{
+  const q = new URLSearchParams(location.search);
+  const got = q.get('fuelled');
+  if (got || q.get('fuel')) history.replaceState(null, '', location.pathname + location.hash);
+  const tier = FUEL_TIERS.find((t) => t.id === got);
+  if (tier) {
+    setTimeout(() => {
+      toast(tier.id === 'lightspeed' ? 'Light speed. Today’s build is finished, thanks to you.' : `Thank you. The robots are running at ${tier.big} for the next hour.`, 7000);
+      launchRocket(clock.elapsedTime);
+    }, 4200);
+  }
 }
 
 function loop() {

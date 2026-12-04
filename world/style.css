@@ -682,14 +682,37 @@ body.panel-open #walk-btn, body.menu-open #walk-btn { opacity: 0; pointer-events
 .showcase .city-go:hover { color: #fff; text-decoration: underline; }
 
 /* ---------------------------------------------------------------- today: what the robots are building (TD1 5 Dec 2026) */
-#hud .today { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; margin-top: 8px; padding: 9px 12px 10px;
-  max-width: 330px; text-align: left; font: inherit; letter-spacing: inherit; text-transform: none; color: var(--ink); cursor: pointer;
+#hud .today { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; margin-top: 8px;
+  padding: 9px 9px 10px 12px; max-width: 340px; color: var(--ink); text-transform: none; letter-spacing: normal;
   background: linear-gradient(135deg, rgba(193, 162, 255, 0.14), rgba(127, 216, 255, 0.06)); border: 1px solid rgba(193, 162, 255, 0.28);
   clip-path: var(--chamfer-s); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 #hud .today[hidden] { display: none; }
-#hud .today:hover { border-color: rgba(193, 162, 255, 0.55); }
+#hud .today .t-main { display: grid; gap: 2px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 #hud .today .t-k { font: 500 10px var(--data); letter-spacing: 0.16em; text-transform: uppercase; color: var(--lilac); }
 #hud .today .t-what { font: 500 12.5px/1.35 var(--body); color: var(--ink); }
+#hud .today .t-main:hover .t-what { text-decoration: underline; text-underline-offset: 3px; }
+#hud .today .t-fuel { align-self: center; font: 600 10.5px var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: #120c20; cursor: pointer;
+  border: 0; padding: 8px 12px; background: linear-gradient(90deg, #ffd48a, #ffe9b8); clip-path: var(--chamfer-s); box-shadow: 0 0 18px rgba(255, 212, 138, 0.35); }
+#hud .today .t-fuel:hover { filter: brightness(1.07); }
+#hud .today .t-boost { grid-column: 1 / -1; font: 500 10.5px var(--data); letter-spacing: 0.1em; text-transform: uppercase; color: #7cffc4; }
+#hud .today .t-boost::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: 1px; background: #7cffc4; box-shadow: 0 0 8px #7cffc4; animation: blink 1.2s steps(2) infinite; }
+#hud .today .t-boost[hidden] { display: none; }
 #hud .today .t-bar { grid-column: 1 / -1; height: 2px; background: rgba(255, 255, 255, 0.08); display: block; }
 #hud .today .t-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lilac), var(--signal)); box-shadow: 0 0 8px rgba(193, 162, 255, 0.6); transition: width 1s linear; }
-@media (max-width: 759px) { #hud .today { max-width: min(300px, calc(100vw - 28px)); padding: 7px 10px 8px; } #hud .today .t-what { font-size: 11.5px; } }
+#hud .today.fuelled .t-bar i { background: linear-gradient(90deg, #ffd48a, #7cffc4); box-shadow: 0 0 12px rgba(124, 255, 196, 0.7); }
+@media (max-width: 759px) { #hud .today { max-width: min(320px, calc(100vw - 28px)); padding: 7px 8px 8px 10px; } #hud .today .t-what { font-size: 11.5px; } }
+
+/* the fuel panel */
+.fuel-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 10px; }
+.fuel-tier { --c: #ffd48a; display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 11px; text-decoration: none; color: var(--ink);
+  clip-path: var(--chamfer-s); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, transparent), rgba(10, 14, 30, 0.7) 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent); transition: transform 0.2s, box-shadow 0.2s; }
+.fuel-tier:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--c), 0 0 24px color-mix(in srgb, var(--c) 28%, transparent); }
+.fuel-tier.surge { --c: #7fd8ff; } .fuel-tier.overdrive { --c: #c1a2ff; } .fuel-tier.lightspeed { --c: #fff4d6; }
+.fuel-tier .fk { font: 500 9.5px var(--data); letter-spacing: 0.18em; text-transform: uppercase; color: var(--c); }
+.fuel-tier .fb { font: 700 26px/1.05 var(--display); }
+.fuel-tier.lightspeed .fb { font-size: 18px; line-height: 1.25; text-shadow: 0 0 14px rgba(255, 236, 190, 0.6); }
+.fuel-tier .fl { font-size: 12px; color: #b9c1d8; line-height: 1.4; }
+.fuel-tier .fu { margin-top: auto; padding-top: 6px; font: 600 16px var(--display); }
+.fuel-tier.closed { opacity: 0.45; pointer-events: none; }
+.fuel-fine { font-size: 12px; color: #8a93ad; margin: 0; }
