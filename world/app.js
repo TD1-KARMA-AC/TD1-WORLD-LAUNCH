@@ -5616,7 +5616,7 @@ const RING_DAY = 30;
 const outpost = (() => {
   const days = Math.max(0, WORLD_DAY - RING_DAY);
   const R = mindaloo.userData.MOON_R;
-  const landing = new THREE.Vector3(-0.35, 0.55, 0.75).normalize();
+  const landing = new THREE.Vector3(0.6, 0.25, -0.75).normalize(); // on the side people see, from orbit and from the moon close-up
   const n = days ? Math.min(420, 14 + days * 14) : 0;
   const pos = new Float32Array(Math.max(1, n) * 3);
   const r = rng(9091);
@@ -5628,12 +5628,39 @@ const outpost = (() => {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setDrawRange(0, n);
-  const tex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(225,212,255,0.9)'], [1, 'rgba(180,150,255,0)']]);
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.011, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xe6dcff }));
+  const tex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,236,200,0.9)'], [1, 'rgba(255,200,140,0)']]);
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.02, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff1d6 }));
   mindaloo.userData.body.add(pts);
   const pct = Math.round(Math.min(1, n / 420) * 100);
   return { pts, landing, days, n, pct };
 })();
+// Rovers: a few lights drive out from the outpost to explore the moon, and come back.
+const rovers = (() => {
+  if (!outpost.days) return null;
+  const R = mindaloo.userData.MOON_R * 1.008, n = 4;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const tex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,230,180,0.85)'], [1, 'rgba(255,200,120,0)']]);
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.026, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2a8 }));
+  mindaloo.userData.body.add(pts);
+  const r = rng(4711);
+  const list = Array.from({ length: n }, (_, i) => {
+    const dir = nearDir(outpost.landing, 0.6 + r() * 0.5, r); // where each one is headed
+    return { dir, speed: 0.05 + r() * 0.04, phase: r() * Math.PI * 2 };
+  });
+  return { pts, list, R };
+})();
+const _rv = new THREE.Vector3();
+function stepRovers(t) {
+  if (!rovers) return;
+  const pos = rovers.pts.geometry.attributes.position;
+  rovers.list.forEach((v, i) => {
+    const k = 0.5 - 0.5 * Math.cos(t * v.speed + v.phase); // out and back
+    _rv.copy(outpost.landing).lerp(v.dir, k).normalize().multiplyScalar(rovers.R);
+    pos.setXYZ(i, _rv.x, _rv.y, _rv.z);
+  });
+  pos.needsUpdate = true;
+}
 function outpostLanding(out) {
   const R = mindaloo.userData.MOON_R;
   return mindaloo.userData.body.localToWorld(out.copy(outpost.landing).multiplyScalar(R * 1.02));
@@ -5645,6 +5672,7 @@ function stepBeyond(t) {
   nova.m.rotation.y = t * 0.02;
   stepShowcase(t);
   stepVoyage(t);
+  stepRovers(t);
 }
 addLabel('<span class="nm">The Next World</span><span class="era">Not reached yet</span>', 'moon nova', () => nova.m.position.clone().add(camAxis(1).multiplyScalar(0.45)), () => openNova(), { surface: false });
 addLabel('<span class="nm">Robot Station</span><span class="era">In orbit</span>', 'moon station', () => station.g.getWorldPosition(new THREE.Vector3()).add(camAxis(1).multiplyScalar(0.12)), () => openStation(), { surface: false });
