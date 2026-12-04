@@ -265,7 +265,9 @@ const WEATHER = {
 const TOWN_GRID = 0.0045;
 // Towns live in two small textures (where each one is and how big, and which towns are near each spot), so every
 // device can draw every town's streets, however many the world grows.
-const TOWN_MAX = 255;
+// Room for 1023: town numbers are stored in two bytes (one byte capped the world at 255 towns, reached on day 50, after
+// which nothing new could be built; 5 Dec 2026). The first 255 sites are picked exactly as before, so no town moves.
+const TOWN_MAX = 1023;
 const TOWN_U = { n: { value: 0 }, map: { value: null }, data: { value: null } };
 
 /* The world grows every day. Day 1 was 12 October 2026 (Perth). Each night new towns are planned (by Claude, when the
@@ -494,7 +496,8 @@ function buildLand() {
         void townFloor(vec3 ld, out float pave, out float street, out float lamp){
           pave = 0.0; street = 0.0; lamp = 0.0;
           vec2 tuv = vec2(atan(ld.z, ld.x) / 6.2831853 + 0.5, asin(clamp(ld.y, -1.0, 1.0)) / 3.14159265 + 0.5);
-          vec2 ids = floor(texture2D(uTownMap, tuv).rg * 255.0 + 0.5);
+          vec4 tm = floor(texture2D(uTownMap, tuv) * 255.0 + 0.5);
+          vec2 ids = vec2(tm.r + tm.g * 256.0, tm.b + tm.a * 256.0);
           for (int k = 0; k < 2; k++) {
             int id = int(k == 0 ? ids.x : ids.y) - 1;
             if (id < 0 || id >= uTownN) continue;
@@ -1095,20 +1098,25 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
   {
     const rs = rng(9090);
     const sites = [...REGIONS.map(() => []), []]; // the last list: the Uncharted Isles, for the robots' colonies
-    const taken = PLACES.map((p) => ({ dir: p.dir, rad: p.rad }));
-    for (let k = 0; k < 40000 && taken.length < TOWN_MAX + 40; k++) {
+    // Only as many sites as the days so far need, plus room: picking all 1023 up front took ~3 s on a Pixel 9 Pro. The
+    // same sites come out in the same order whatever the target, so no town moves as the target grows.
+    const target = Math.min(TOWN_MAX + 40, 295 + Math.max(0, WORLD_DAY - 55) * 3 + 60);
+    const taken = PLACES.map((p) => ({ dir: p.dir, cos: Math.cos((p.rad + 0.0125) * 1.6) }));
+    for (let k = 0; k < 40000 && taken.length < target; k++) {
       const f = landFaces[Math.floor(rs() * landFaces.length)];
       if (f.region < 0 || f.h < 0.03) continue;
       const c = f.c.clone().normalize();
-      if (taken.some((p) => p.dir.angleTo(c) < (p.rad + 0.0125) * 1.6)) continue;
-      taken.push({ dir: c, rad: 0.0125 });
+      if (taken.some((p) => p.dir.dot(c) > p.cos)) continue; // closer than (rad + 0.0125) * 1.6: same test, no acos
+      taken.push({ dir: c, cos: Math.cos(0.025 * 1.6) });
       sites[f.region === UNCH ? REGIONS.length : f.region].push({ c, seed: Math.floor(rs() * 1e9) });
     }
     const SIZES = { small: [0.0085, 0.5], medium: [0.0105, 0.65], large: [0.0125, 0.8] };
     const regionIx = (v) => (typeof v === 'number' ? v : v === 'uncharted' ? UNCH : REGIONS.findIndex((R) => R.id === v || R.name === v));
     const autoPlan = (day) => { // the world's own plan, when no one has written one for that day
       const rp = rng(day * 7919 + 13);
-      const n = 2 + Math.floor(rp() * 2);
+      // small days from day 56 (TD1 5 Dec 2026: "minimal each day"): one town, sometimes two. Earlier days are kept as
+      // they were, so no town that already stands moves.
+      const n = day <= 55 ? 2 + Math.floor(rp() * 2) : 1 + (rp() < 0.25 ? 1 : 0);
       return { towns: Array.from({ length: n }, () => ({ region: Math.floor(rp() * REGIONS.length), size: ['small', 'medium', 'medium', 'large'][Math.floor(rp() * 4)] })) };
     };
     const planned = new Map((GROWTH && GROWTH.days || []).map((d) => [d.day, d]));
@@ -1159,17 +1167,17 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
   }
   TOWN_U.n.value = Math.min(TOWN_MAX, PLACES.length);
   { // where each town is, and how big, for the street shader
-    const data = new Float32Array(256 * 4);
+    const data = new Float32Array(1024 * 4);
     PLACES.slice(0, TOWN_MAX).forEach((p, i) => data.set([p.dir.x, p.dir.y, p.dir.z, p.rad], i * 4));
-    const tex = new THREE.DataTexture(data, 256, 1, THREE.RGBAFormat, THREE.FloatType);
+    const tex = new THREE.DataTexture(data, 1024, 1, THREE.RGBAFormat, THREE.FloatType);
     tex.magFilter = tex.minFilter = THREE.NearestFilter;
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
     TOWN_U.data.value = tex;
   }
   { // the lookup map: for each spot on the world, which towns (up to two) are close enough to matter
-    const W = 1024, H = 512, data = new Uint8Array(W * H * 2);
-    PLACES.slice(0, Math.min(TOWN_MAX, 255)).forEach((p, i) => {
+    const W = 1024, H = 512, data = new Uint8Array(W * H * 4); // two towns per spot, each number in two bytes
+    PLACES.slice(0, TOWN_MAX).forEach((p, i) => {
       const rr = p.rad * 1.2 + Math.PI / H * 1.5;
       const lat = Math.asin(THREE.MathUtils.clamp(p.dir.y, -1, 1)), lon = Math.atan2(p.dir.z, p.dir.x);
       const y0 = Math.max(0, Math.floor(((lat - rr) / Math.PI + 0.5) * H)), y1 = Math.min(H - 1, Math.ceil(((lat + rr) / Math.PI + 0.5) * H));
@@ -1178,12 +1186,13 @@ const towns = { meshes: [], lightsDots: [], parkTrees: [] };
         const dl = Math.min(Math.PI, rr / Math.max(0.02, Math.cos(la)));
         const x0 = Math.floor(((lon - dl) / (Math.PI * 2) + 0.5) * W), x1 = Math.ceil(((lon + dl) / (Math.PI * 2) + 0.5) * W);
         for (let xx = x0; xx <= x1; xx++) {
-          const o = ((((xx % W) + W) % W) + y * W) * 2;
-          if (!data[o]) data[o] = i + 1; else if (!data[o + 1] && data[o] !== i + 1) data[o + 1] = i + 1;
+          const o = ((((xx % W) + W) % W) + y * W) * 4, id = i + 1;
+          const a = data[o] | (data[o + 1] << 8), b = data[o + 2] | (data[o + 3] << 8);
+          if (!a) { data[o] = id & 255; data[o + 1] = id >> 8; } else if (!b && a !== id) { data[o + 2] = id & 255; data[o + 3] = id >> 8; }
         }
       }
     });
-    const tex = new THREE.DataTexture(data, W, H, THREE.RGFormat, THREE.UnsignedByteType);
+    const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
     tex.magFilter = tex.minFilter = THREE.NearestFilter;
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
@@ -2041,7 +2050,9 @@ const mindaloo = new THREE.Group();
       let h = fbm(x * 9, y * 9, z * 9, 4) * 0.007 * (1 - mare * 0.7);
       let bright = 0, floor = 0;
       for (const k of craters) {
-        const d = Math.acos(Math.min(1, Math.max(-1, tmp.dot(k.c))));
+        const dot = tmp.dot(k.c);
+        if (dot < (k.cosReach ??= Math.cos(Math.min(Math.PI, k.size * 3.2)))) continue; // too far: skip the acos (same result)
+        const d = Math.acos(Math.min(1, Math.max(-1, dot)));
         if (d > k.size * 3.2) continue;
         const t = d / k.size;
         if (t < 1) { h += k.depth * (t * t - 1) * (1 - mare * 0.4); floor = Math.max(floor, 1 - t); }
@@ -3742,7 +3753,7 @@ const MENU = [
   { title: 'Explore the world', items: [
     ...REGIONS.map((r, i) => ({ id: r.id, name: r.name, sub: r.era, color: r.color, go: () => selectRegion(i) })),
     { id: 'civ', name: 'The Civilisation', sub: `Day ${WORLD_DAY}: the robots’ world`, color: '#C9B8FF', go: () => openCiv() },
-    { id: 'nova', name: 'Their World', sub: 'The planet the robots build', color: '#C9B8FF', go: () => openNova() },
+    { id: 'nova', name: 'The Next World', sub: 'Not reached yet', color: '#C9B8FF', go: () => openNova() },
     { id: 'core', name: 'Karma Core', sub: 'The heart of the world', color: CORE.color, go: () => enterCore() },
     { id: 'ocean', name: 'Ocean of Data', sub: 'Between everything', color: OCEAN.color, go: () => selectOcean(latLon(-30, -60)) },
     { id: 'realm', name: 'Realm', sub: 'A connected world', color: '#7FD8FF', go: () => openSpecial('realm') },
@@ -3793,7 +3804,7 @@ const TOUR = [
   ...REGIONS.map((r, i) => ({ id: r.id, name: r.name, kick: r.era, color: r.color, land: i, go: () => selectRegion(i, { dur: 2600 }) })),
   { id: 'mindaloo', name: 'Mindaloo AC', kick: 'The first AC', color: '#D9CCFF', go: () => openSpecial('mindaloo') },
   { id: 'civ', name: 'The Civilisation', kick: `Day ${WORLD_DAY}`, color: '#C9B8FF', go: () => openCiv() },
-  { id: 'nova', name: 'Their World', kick: 'Built by the robots', color: '#C9B8FF', go: () => openNova() },
+  { id: 'nova', name: 'The Next World', kick: 'Not reached yet', color: '#C9B8FF', go: () => openNova() },
   { id: 'shop', name: 'The Exchange', kick: 'Shop', color: SHOP_COLOR, go: () => openShop() },
   { id: 'core', name: 'Karma Core', kick: 'The heart of the world', color: CORE.color, go: () => enterCore() },
   { id: 'ocean', name: 'Ocean of Data', kick: 'Between everything', color: OCEAN.color, go: () => selectOcean(latLon(-30, -60)) },
@@ -5227,8 +5238,8 @@ function openCiv() {
 }
 
 /* ------------------------------------------------------------------ beyond the world: the robots' station, and their own planet */
-// Their station in orbit gains a module every other day. Their own world, far out in the sky, lights up a little more
-// every day: TD1 builds this world with AC; the robots are building that one for themselves.
+// Their station in orbit gains a module every other day. The world far out in the sky is where they go after the
+// Mindaloo AC moon: seen, not reached (TD1 5 Dec 2026).
 const station = (() => {
   const g = new THREE.Group();
   const modules = Math.min(16, 2 + Math.floor(WORLD_DAY / 2));
@@ -5271,7 +5282,8 @@ const station = (() => {
   return { g, pivot, beacon, modules };
 })();
 const nova = (() => {
-  const lit = Math.min(1, 0.04 + WORLD_DAY / 120); // how much of their world is built
+  // TD1 5 Dec 2026: the Mindaloo AC moon is as far as the robots have got. This world is where they go next: seen, not reached.
+  const lit = 0;
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(0.32, 64, 40),
     new THREE.ShaderMaterial({
@@ -5365,9 +5377,12 @@ const showcase = (() => {
     scene.add(g);
     return { ...o, m, g };
   });
+  mesh.visible = crowns.visible = false; // nothing built out there yet
+  minis.forEach((o) => { o.g.visible = false; });
   return { items, built, building, mesh, crowns, place, minis };
 })();
 function stepShowcase(t) {
+  if (!showcase.mesh.visible) return;
   const it = showcase.items[showcase.building - 1];
   if (it && !it.done && (stepShowcase.n = (stepShowcase.n || 0) + 1) % 30 === 0) { // today's monument rises through the day
     showcase.place(it, worldClock() % 1);
@@ -5426,8 +5441,8 @@ function showcaseHtml() {
 /* ------------------------------------------------------------------ the voyage: rockets up, ferries out */
 // The robots' way off their world, made visible (TD1 5 Dec 2026: they build, explore, and work out how to leave for
 // another planet). Supply rockets climb from the Future's biggest town to their station, burning bright and leaving a
-// fading trail; once the station's ring is closed, ferries carry robots from the station out to the world they are
-// building for themselves. Cheap: a few sprites and short lines, all off-screen work skipped.
+// fading trail; once the station's ring is closed, ferries carry robots from the station to their outpost on the
+// Mindaloo AC moon, the furthest they have got. Cheap: a few sprites and short lines, all off-screen work skipped.
 const voyage = (() => {
   const glow = glowTexture([[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(255,214,170,0.95)'], [0.45, 'rgba(255,140,80,0.35)'], [1, 'rgba(255,120,60,0)']]);
   const lilac = glowTexture([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(222,208,255,0.9)'], [0.5, 'rgba(170,140,255,0.3)'], [1, 'rgba(150,120,255,0)']]);
@@ -5472,7 +5487,7 @@ function launchRocket(t) {
 function launchFerry(t) {
   const c = voyage.ferries.find((r) => !r.on);
   if (!c) return;
-  launch(c, stationPos(new THREE.Vector3()), 1.4, (out) => out.copy(nova.m.position).addScaledVector(_vB.set(-0.6, 0.3, 0.7).normalize(), 0.34), 34 + Math.random() * 10, t);
+  launch(c, stationPos(new THREE.Vector3()), 0.9, (out) => outpostLanding(out), 22 + Math.random() * 8, t);
 }
 function stepCraft(c, t, rise) {
   if (!c.on) return;
@@ -5503,6 +5518,36 @@ function stepVoyage(t) {
   voyage.rockets.forEach((c) => stepCraft(c, t, true));
   voyage.ferries.forEach((c) => stepCraft(c, t, false));
 }
+
+/* ------------------------------------------------------------------ the outpost on the Mindaloo AC moon */
+// The furthest the robots have got (TD1 5 Dec 2026). Since the station's ring closed (day 30) ferries have carried them
+// to the moon, and every day their outpost there spreads a little further from where the first ferry landed.
+const RING_DAY = 30;
+const outpost = (() => {
+  const days = Math.max(0, WORLD_DAY - RING_DAY);
+  const R = mindaloo.userData.MOON_R;
+  const landing = new THREE.Vector3(-0.35, 0.55, 0.75).normalize();
+  const n = days ? Math.min(420, 14 + days * 14) : 0;
+  const pos = new Float32Array(Math.max(1, n) * 3);
+  const r = rng(9091);
+  for (let i = 0; i < n; i++) { // nearest the landing site first, spreading outwards day by day
+    const reach = 0.12 + Math.sqrt(i / 420) * 1.25;
+    const d = nearDir(landing, reach * (0.35 + r() * 0.65), r);
+    pos.set([d.x * R * 1.006, d.y * R * 1.006, d.z * R * 1.006], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setDrawRange(0, n);
+  const tex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(225,212,255,0.9)'], [1, 'rgba(180,150,255,0)']]);
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.011, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xe6dcff }));
+  mindaloo.userData.body.add(pts);
+  const pct = Math.round(Math.min(1, n / 420) * 100);
+  return { pts, landing, days, n, pct };
+})();
+function outpostLanding(out) {
+  const R = mindaloo.userData.MOON_R;
+  return mindaloo.userData.body.localToWorld(out.copy(outpost.landing).multiplyScalar(R * 1.02));
+}
 function stepBeyond(t) {
   station.pivot.rotation.y = t * 0.05;
   station.g.rotation.y = t * 0.3;
@@ -5511,7 +5556,7 @@ function stepBeyond(t) {
   stepShowcase(t);
   stepVoyage(t);
 }
-addLabel('<span class="nm">Their World</span><span class="era">Built by the robots</span>', 'moon nova', () => nova.m.position.clone().add(camAxis(1).multiplyScalar(0.45)), () => openNova(), { surface: false });
+addLabel('<span class="nm">The Next World</span><span class="era">Not reached yet</span>', 'moon nova', () => nova.m.position.clone().add(camAxis(1).multiplyScalar(0.45)), () => openNova(), { surface: false });
 addLabel('<span class="nm">Robot Station</span><span class="era">In orbit</span>', 'moon station', () => station.g.getWorldPosition(new THREE.Vector3()).add(camAxis(1).multiplyScalar(0.12)), () => openStation(), { surface: false });
 function openNova() {
   exitCore();
@@ -5519,10 +5564,8 @@ function openNova() {
   score.chime(83);
   selected = { kind: 'nova' };
   flyTo(nova.m.position.clone(), nova.m.position.length() + 1.4, 3200);
-  openPanel(header({ name: 'Their World', era: `Day ${WORLD_DAY} · ${Math.round(nova.lit * 100)}% built`, color: '#C9B8FF', tagline: 'The planet the robots are building for themselves.', intro: 'TD1 builds TD1.WORLD with AC. Out here, the robots are building a world of their own, and the first thing they chose to build was a monument to every product their makers make, with TD1’s own worlds circling in miniature. Every day its lights reach further and another monument is finished. Come back tomorrow and see.' })
-    + `<section><div class="civ-stats"><div><b>${Math.round(nova.lit * 100)}%</b><span>lit up</span></div><div><b>${showcase.built}</b><span>monuments to TD1</span></div><div><b>${PLACES.filter((p) => p.colony).length}</b><span>island colonies</span></div></div></section>`
-    + landmarksHtml()
-    + showcaseHtml()
+  openPanel(header({ name: 'The Next World', era: 'Not reached yet', color: '#C9B8FF', tagline: 'Where the robots go after the moon.', intro: `They can see it, but they can't reach it yet. So far they have got as far as the Mindaloo AC moon, where their outpost grows every day. When the outpost can build ships of its own, this is where they aim.` })
+    + `<section><div class="civ-stats"><div><b>${WORLD_DAY}</b><span>days of building</span></div><div><b>${outpost.days}</b><span>days on the moon</span></div><div><b>${outpost.pct}%</b><span>outpost built</span></div></div></section>`
     + '<section><button type="button" class="cta" data-go="civ">See their civilisation</button></section>', '#C9B8FF');
   setDock('nova');
 }
@@ -5531,7 +5574,7 @@ function openStation() {
   score.chime(81);
   selected = { kind: 'station' };
   flyTo(station.g.getWorldPosition(new THREE.Vector3()), fitDist(0.9, 2.6), 2600);
-  openPanel(header({ name: 'Robot Station', era: `${station.modules} of 16 modules`, color: '#C9B8FF', tagline: 'Their first step off the world.', intro: (station.modules >= 16 ? 'The ring is closed. Rockets still climb from the Future with supplies, and ferries carry robots from here across to the world they are building for themselves.' : 'The robots’ own station, built one module every other day from parts the Future sends up by rocket. The glowing frame is the module they’re working on now. When the ring closes, they head for their own world.') + (todayPlan()?.voyage ? ` Today: ${esc(todayPlan().voyage)}` : '') }), '#C9B8FF');
+  openPanel(header({ name: 'Robot Station', era: `${station.modules} of 16 modules`, color: '#C9B8FF', tagline: 'Their first step off the world.', intro: (station.modules >= 16 ? `The ring is closed. Rockets still climb from the Future with supplies, and ferries carry robots from here to their outpost on the Mindaloo AC moon, the furthest they have got: ${outpost.days} day${outpost.days === 1 ? '' : 's'} there so far.` : 'The robots’ own station, built one module every other day from parts the Future sends up by rocket. The glowing frame is the module they’re working on now. When the ring closes, they head for their own world.') + (todayPlan()?.voyage ? ` Today: ${esc(todayPlan().voyage)}` : '') }), '#C9B8FF');
   setDock('station');
 }
 
@@ -5586,6 +5629,25 @@ towns.days.length && towns.days[towns.days.length - 1].made.forEach((p) => {
   addLabel(`<span class="era">New · Day ${WORLD_DAY}</span><span class="nm">${esc(p.name || 'New town')}</span>`, 'region newtown', () => p.dir.clone().multiplyScalar(surfaceRadius(p.dir) + 0.01), () => landNear(p.dir));
 });
 if (hudEls.day) { hudEls.day.textContent = `Day ${WORLD_DAY}`; hudEls.day.parentElement.addEventListener('click', openCiv); }
+// Today: what the robots are building, and how far through the world's day they are. Minimal on purpose: one line.
+const todayEl = $('#hud-today');
+function todayLine() {
+  const plan = todayPlan();
+  const made = (towns.days[towns.days.length - 1] || { made: [] }).made.filter((p) => p.born === WORLD_DAY);
+  const names = made.map((p) => p.name).filter(Boolean);
+  if (names.length) return `Building ${names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' and ')}`;
+  if (plan && plan.event) return plan.event.text;
+  return 'Finishing what they started';
+}
+if (todayEl) {
+  $('#hud-today-what').textContent = todayLine();
+  todayEl.hidden = false;
+  todayEl.addEventListener('click', openCiv);
+  const fill = $('#hud-today-fill');
+  const tick = () => { fill.style.width = `${Math.round(Math.min(1, worldClock() - WORLD_DAY) * 1000) / 10}%`; };
+  tick();
+  setInterval(tick, 30000);
+}
 
 function loop() {
   const now = performance.now();
