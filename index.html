@@ -47,6 +47,11 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2303040a'/%3E%3Cg transform='translate(14 7) scale(0.165)' fill='%23C1A2FF'%3E%3Cpath d='M40 269 L218 153 L218 386 Z'/%3E%3Cpath d='M242 8 L438 135 L242 262 Z'/%3E%3Cpath d='M242 277 L438 404 L242 531 Z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://mindaloo.ac" crossorigin>
+  <script>
+    // The robots' plan for today (Mindy Cloud) is fetched while the 3D engine downloads; world/app.js picks it up.
+    window.__td1Growth = fetch('https://mindaloo.ac/api/world/growth', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -54,6 +59,8 @@
   <script type="importmap">
     { "imports": { "three": "./world/vendor/three.module.min.js", "three/addons/": "./world/vendor/addons/" } }
   </script>
+  <link rel="modulepreload" href="world/vendor/three.module.min.js">
+  <link rel="modulepreload" href="world/app.js">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="td1-logo" viewBox="30 0 420 540"><path d="M40 269 L218 153 L218 386 Z"/><path d="M242 8 L438 135 L242 262 Z"/><path d="M242 277 L438 404 L242 531 Z"/></symbol></svg>
@@ -67,7 +74,7 @@
       <svg class="logo" viewBox="30 0 420 540" aria-hidden="true"><use href="#td1-logo"/></svg>
       <b>TD1<span>.WORLD</span></b>
     </a>
-    <nav><button type="button" id="nav-sound" aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button><button type="button" id="nav-vr" hidden>Enter VR</button><button type="button" id="nav-contact">Get in touch</button></nav>
+    <nav><button type="button" id="nav-sound" aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button><button type="button" id="nav-vr" hidden>Enter VR</button><a id="nav-about" href="about/">About</a><button type="button" id="nav-contact">Get in touch</button></nav>
   </header>
 
   <div id="intro">
@@ -141,7 +148,7 @@
   <noscript><div class="noscript">
     <h2>TD1.WORLD</h2>
     <p>TD1.WORLD is the AI company founded by TD1. Its flagship is <a href="https://mindaloo.ac/">Mindaloo AC</a>, a personal Autonomous Consciousness ("AC"; Mindaloo means moonlight). Its assistant, Mindy, talks, sees, remembers and acts for you on the web at mindaloo.ac and on Mindaloo OS, TD1's own phone operating system. Karma Core is the engine at its heart.</p>
-    <p>This site is a living 3D world of intelligence: where AI came from, what it is made of, and where it is going. It needs JavaScript. <a href="https://mindaloo.ac/about">About Mindaloo AC</a> · <a href="Neuroblock/">Visit the marketplace</a> · <a href="realm/">Enter Realm</a></p>
+    <p>This site is a living 3D world of intelligence: where AI came from, what it is made of, and where it is going. It needs JavaScript. <a href="about/">About TD1.WORLD</a> · <a href="https://mindaloo.ac/about">About Mindaloo AC</a> · <a href="Neuroblock/">Visit the marketplace</a> · <a href="realm/">Enter Realm</a></p>
   </div></noscript>
 
   <script type="module" src="world/app.js"></script>

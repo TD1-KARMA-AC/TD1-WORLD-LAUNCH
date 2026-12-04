@@ -270,14 +270,23 @@ const WORLD_EPOCH = Date.UTC(2026, 9, 11, 16); // midnight, 12 Oct 2026, in Pert
 const _dayHash = location.hash.match(/day=(\d+(?:\.\d+)?)/); // #day=30 previews the world on day 30
 const worldClock = () => (_dayHash ? +_dayHash[1] : Math.max(1, (Date.now() - WORLD_EPOCH) / 86400000 + 1));
 const WORLD_DAY = Math.floor(worldClock());
-// The nightly plan is read straight from GitHub, so a new day never needs a new Netlify deploy (no build credits);
-// the copy shipped with the site is the fallback.
+// What the robots build each day is decided by Mindy Cloud (mindaloo.ac/api/world/growth, written once per world day,
+// TD1 5 Dec 2026). The request starts in index.html while the 3D engine downloads, so it costs the opening nothing.
+// Days in the copy shipped with the site (or GitHub's, from scripts/grow.mjs) are kept too; Mindy Cloud's day wins.
+// If neither answers in time the robots follow the world's own seeded plan, as always.
+const GROWTH_CLOUD = 'https://mindaloo.ac/api/world/growth';
 const GROWTH_LIVE = 'https://raw.githubusercontent.com/TD1-KARMA-AC/TD1-WORLD-LAUNCH/main/world/growth.json';
 const getJson = (url) => fetch(url, { cache: 'no-cache' }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
-const GROWTH = await Promise.race([
-  getJson(GROWTH_LIVE).then((g) => g || getJson('world/growth.json')),
-  new Promise((res) => setTimeout(() => res(null), 3000)),
-]) || await Promise.race([getJson('world/growth.json'), new Promise((res) => setTimeout(() => res(null), 1500))]);
+const inTime = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res(null), ms))]);
+const GROWTH = await (async () => {
+  const [cloud, shipped] = await Promise.all([
+    inTime(window.__td1Growth || getJson(GROWTH_CLOUD), 2500),
+    inTime(getJson(GROWTH_LIVE).then((g) => g || getJson('world/growth.json')), 1500),
+  ]);
+  const byDay = new Map();
+  [shipped, cloud].forEach((g) => (g && Array.isArray(g.days) ? g.days : []).forEach((d) => { if (d && Number.isFinite(d.day)) byDay.set(d.day, d); }));
+  return byDay.size ? { days: [...byDay.values()].sort((a, b) => a.day - b.day) } : (cloud || shipped);
+})();
 const PLACES = []; // every town on the world: { dir, region, rad, product }
 const townFrame = (c) => { // the same east/north axes the shader uses
   const t1 = new THREE.Vector3().crossVectors(c, Math.abs(c.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
@@ -5402,12 +5411,93 @@ function showcaseHtml() {
       return `<li><i style="--k:${ct.color.getStyle()}"></i><button type="button" class="city-go" data-city-go="${i}">${esc(ct.product.name)}</button><span>${state}</span></li>`;
     }).join('')}</ul></section>`;
 }
+/* ------------------------------------------------------------------ the voyage: rockets up, ferries out */
+// The robots' way off their world, made visible (TD1 5 Dec 2026: they build, explore, and work out how to leave for
+// another planet). Supply rockets climb from the Future's biggest town to their station, burning bright and leaving a
+// fading trail; once the station's ring is closed, ferries carry robots from the station out to the world they are
+// building for themselves. Cheap: a few sprites and short lines, all off-screen work skipped.
+const voyage = (() => {
+  const glow = glowTexture([[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(255,214,170,0.95)'], [0.45, 'rgba(255,140,80,0.35)'], [1, 'rgba(255,120,60,0)']]);
+  const lilac = glowTexture([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(222,208,255,0.9)'], [0.5, 'rgba(170,140,255,0.3)'], [1, 'rgba(150,120,255,0)']]);
+  const TRAIL = 56;
+  function craft(tex, size, rgb) {
+    const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    head.scale.setScalar(size);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
+    const col = new Float32Array(TRAIL * 3);
+    for (let i = 0; i < TRAIL; i++) { const f = Math.pow(1 - i / (TRAIL - 1), 1.6); col.set([rgb[0] * f, rgb[1] * f, rgb[2] * f], i * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const trail = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    trail.frustumCulled = false;
+    const g = new THREE.Group();
+    g.add(head, trail);
+    g.visible = false;
+    scene.add(g);
+    return { g, head, trail, size, on: false, t0: 0, dur: 1, n: 0, from: new THREE.Vector3(), ctrl: new THREE.Vector3(), to: () => null, pts: [] };
+  }
+  const rockets = [craft(glow, 0.05, [1, 0.72, 0.45]), craft(glow, 0.05, [1, 0.72, 0.45])];
+  const ferries = [craft(lilac, 0.035, [0.75, 0.66, 1]), craft(lilac, 0.035, [0.75, 0.66, 1]), craft(lilac, 0.035, [0.75, 0.66, 1])];
+  const pad = PLACES.filter((p) => p.region === 4 && !p.colony).sort((a, b) => b.rad - a.rad)[0];
+  return { rockets, ferries, pad, nextRocket: 7, nextFerry: 12, launched: 0 };
+})();
+const _vA = new THREE.Vector3(), _vB = new THREE.Vector3();
+function stationPos(out) { return station.g.getWorldPosition(out); }
+function launch(c, from, ctrlLift, to, dur, t) {
+  c.on = true; c.t0 = t; c.dur = dur; c.n = 0; c.to = to;
+  c.from.copy(from);
+  c.ctrl.copy(from).normalize().multiplyScalar(from.length() + ctrlLift);
+  c.g.visible = true;
+}
+function launchRocket(t) {
+  const c = voyage.rockets.find((r) => !r.on);
+  if (!c || !voyage.pad) return;
+  const d = voyage.pad.dir;
+  _vA.copy(d).multiplyScalar(surfaceRadius(d) + 0.004);
+  launch(c, planet.localToWorld(_vA.clone()), 0.85, (out) => stationPos(out), 15 + Math.random() * 4, t);
+  voyage.launched++;
+}
+function launchFerry(t) {
+  const c = voyage.ferries.find((r) => !r.on);
+  if (!c) return;
+  launch(c, stationPos(new THREE.Vector3()), 1.4, (out) => out.copy(nova.m.position).addScaledVector(_vB.set(-0.6, 0.3, 0.7).normalize(), 0.34), 34 + Math.random() * 10, t);
+}
+function stepCraft(c, t, rise) {
+  if (!c.on) return;
+  let k = (t - c.t0) / c.dur;
+  const end = c.to(_vB);
+  if (k >= 1 || !end) { c.on = false; c.g.visible = false; return; }
+  const e = rise ? k * k * (1.6 - 0.6 * k) : 0.5 - 0.5 * Math.cos(Math.PI * k); // rockets build speed off the pad; ferries ease in and out
+  const a = 1 - e;
+  const p = _vA.set(0, 0, 0).addScaledVector(c.from, a * a).addScaledVector(c.ctrl, 2 * a * e).addScaledVector(end, e * e);
+  c.head.position.copy(p);
+  const flicker = rise ? 0.85 + Math.random() * 0.3 : 1;
+  c.head.scale.setScalar(c.size * flicker * (rise ? 1 - 0.55 * k : 0.6 + 0.4 * Math.sin(Math.PI * k)));
+  c.head.material.opacity = Math.min(1, k * 12, (1 - k) * 10);
+  c.pts.unshift(p.clone());
+  if (c.pts.length > 56) c.pts.length = 56;
+  const pos = c.trail.geometry.attributes.position;
+  for (let i = 0; i < 56; i++) { const q = c.pts[Math.min(i, c.pts.length - 1)]; pos.setXYZ(i, q.x, q.y, q.z); }
+  pos.needsUpdate = true;
+  c.trail.material.opacity = Math.min(1, (1 - k) * 6);
+}
+let voyageT = 0;
+function stepVoyage(t) {
+  if (reduceMotion || !gateOpen) return;
+  const dt = Math.min(0.1, Math.max(0, t - voyageT)); voyageT = t;
+  if (dt <= 0) return;
+  if (t > voyage.nextRocket) { launchRocket(t); voyage.nextRocket = t + 28 + Math.random() * 26; }
+  if (station.modules >= 16 && t > voyage.nextFerry) { launchFerry(t); voyage.nextFerry = t + 18 + Math.random() * 16; }
+  voyage.rockets.forEach((c) => stepCraft(c, t, true));
+  voyage.ferries.forEach((c) => stepCraft(c, t, false));
+}
 function stepBeyond(t) {
   station.pivot.rotation.y = t * 0.05;
   station.g.rotation.y = t * 0.3;
   station.beacon.visible = Math.sin(t * 3) > 0;
   nova.m.rotation.y = t * 0.02;
   stepShowcase(t);
+  stepVoyage(t);
 }
 addLabel('<span class="nm">Their World</span><span class="era">Built by the robots</span>', 'moon nova', () => nova.m.position.clone().add(camAxis(1).multiplyScalar(0.45)), () => openNova(), { surface: false });
 addLabel('<span class="nm">Robot Station</span><span class="era">In orbit</span>', 'moon station', () => station.g.getWorldPosition(new THREE.Vector3()).add(camAxis(1).multiplyScalar(0.12)), () => openStation(), { surface: false });
@@ -5429,7 +5519,7 @@ function openStation() {
   score.chime(81);
   selected = { kind: 'station' };
   flyTo(station.g.getWorldPosition(new THREE.Vector3()), fitDist(0.9, 2.6), 2600);
-  openPanel(header({ name: 'Robot Station', era: `${station.modules} of 16 modules`, color: '#C9B8FF', tagline: 'Their first step off the world.', intro: 'The robots’ own station, built one module every other day from parts the Future sends up by rocket. The glowing frame is the module they’re working on now. When the ring closes, they head for their own world.' }), '#C9B8FF');
+  openPanel(header({ name: 'Robot Station', era: `${station.modules} of 16 modules`, color: '#C9B8FF', tagline: 'Their first step off the world.', intro: (station.modules >= 16 ? 'The ring is closed. Rockets still climb from the Future with supplies, and ferries carry robots from here across to the world they are building for themselves.' : 'The robots’ own station, built one module every other day from parts the Future sends up by rocket. The glowing frame is the module they’re working on now. When the ring closes, they head for their own world.') + (todayPlan()?.voyage ? ` Today: ${esc(todayPlan().voyage)}` : '') }), '#C9B8FF');
   setDock('station');
 }
 
@@ -5456,6 +5546,7 @@ function stepGrowth() {
   touched.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
 }
 const REGION_LIST = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+function todayPlan() { return GROWTH && (GROWTH.days || []).find((d) => d.day === WORLD_DAY); }
 function dayNews() {
   const today = towns.days[towns.days.length - 1];
   if (!today) return '';
@@ -5663,7 +5754,7 @@ if (/blacktest/.test(location.hash)) { // for testing: one object that outputs i
   planet.add(bad);
 }
 if (/dev/.test(location.hash) || /td1dev/.test(location.search)) {
-  window.td1 = { THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
+  window.td1 = { voyage, launchRocket, launchFerry, station, nova, THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
 }
 
 /* ------------------------------------------------------------------ no WebGL: still a usable site */
