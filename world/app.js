@@ -37,6 +37,9 @@ try {
   showFallback();
   throw e;
 }
+// Checking every shader for errors right after compiling makes the phone finish each compile on the spot (0.5 s on a
+// Pixel 9 Pro); without the check they compile in parallel. The shaders are fixed and tested; #dev turns it back on.
+renderer.debug.checkShaderErrors = /dev/.test(location.hash) || /td1dev/.test(location.search);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(VP.w, VP.h);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
