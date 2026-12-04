@@ -841,3 +841,6 @@ body:not(.entered) #powered-fixed, body.cine #powered-fixed, body.panel-open #po
 
 .label.rework .era { color: #fcd34d; }
 .label.rework::after { background: linear-gradient(rgba(252, 211, 77, 0.85), rgba(252, 211, 77, 0)); }
+
+.civ-by { display: flex; gap: 9px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.civ-by i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #c1a2ff 45%, #6366f1); box-shadow: 0 0 10px rgba(193, 162, 255, 0.6); }

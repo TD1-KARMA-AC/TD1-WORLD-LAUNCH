@@ -5347,6 +5347,7 @@ function civHtml() {
   return header({ name: 'The Civilisation', era: `Day ${WORLD_DAY}`, color: '#C9B8FF', tagline: 'A world the robots are building for themselves.', intro: dayNews() })
     + `<section><div class="civ-stats"><div><b>${fmtN(civ.pop)}</b><span>robots living here</span></div><div><b>${PLACES.length}</b><span>towns</span></div><div><b>${civ.regions.reduce((s, g) => s + g.built, 0)}</b><span>going up today</span></div></div></section>`
     + `<section><h3>Today</h3><p class="civ-event">${esc(civ.event.text)}</p>${towns.rework ? `<p class="civ-event">Rebuilding ${esc(towns.rework.place.name)} in ${esc(REGIONS[towns.rework.place.region].name)}${towns.rework.why ? `: ${esc(towns.rework.why)}` : ': it wasn’t working as well as it should, so it comes down and goes up better.'}</p>` : ''}</section>`
+    + (todayPlan() && todayPlan().by === 'mindy-cloud' ? '<section><p class="civ-by"><i aria-hidden="true"></i>Today’s plan, the town names and what the robots say to each other come from Mindy Cloud.</p></section>' : '')
     + civVoyageHtml()
     + civFuelHtml()
     + `<section><h3>The continents</h3><ul class="civ-regions">${civ.regions.map((g) => `<li style="--c:${REGIONS[g.ri].color}"><button type="button" class="jump" data-region="${g.ri}">${esc(REGIONS[g.ri].name)}</button><span>${g.towns} towns · ${fmtN(g.pop)} robots</span><span>makes <i style="--k:${RES_COL[g.ri].getStyle()}"></i>${esc(RES[g.ri].many)} · ${fmtN(g.make)} a day</span></li>`).join('')}</ul></section>`
