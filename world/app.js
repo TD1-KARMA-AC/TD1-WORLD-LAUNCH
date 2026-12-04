@@ -231,15 +231,19 @@ function hash3(x, y, z) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 function vnoise(x, y, z) {
+  // hash3 at the cube's 8 corners, with each axis's multiply done once (6 imuls, not 24): exactly the same numbers
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   const xf = x - xi, yf = y - yi, zf = z - zi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
-  const l = (a, b, t) => a + (b - a) * t;
-  return l(
-    l(l(hash3(xi, yi, zi), hash3(xi + 1, yi, zi), u), l(hash3(xi, yi + 1, zi), hash3(xi + 1, yi + 1, zi), u), v),
-    l(l(hash3(xi, yi, zi + 1), hash3(xi + 1, yi, zi + 1), u), l(hash3(xi, yi + 1, zi + 1), hash3(xi + 1, yi + 1, zi + 1), u), v),
-    w,
-  );
+  const x0 = Math.imul(xi, 374761393), x1 = Math.imul(xi + 1, 374761393);
+  const y0 = Math.imul(yi, 668265263), y1 = Math.imul(yi + 1, 668265263);
+  const z0 = Math.imul(zi, 1440662683), z1 = Math.imul(zi + 1, 1440662683);
+  const c = (h) => { h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const a000 = c(x0 ^ y0 ^ z0), a100 = c(x1 ^ y0 ^ z0), a010 = c(x0 ^ y1 ^ z0), a110 = c(x1 ^ y1 ^ z0);
+  const a001 = c(x0 ^ y0 ^ z1), a101 = c(x1 ^ y0 ^ z1), a011 = c(x0 ^ y1 ^ z1), a111 = c(x1 ^ y1 ^ z1);
+  const p0 = a000 + (a100 - a000) * u, p1 = a010 + (a110 - a010) * u, q0 = a001 + (a101 - a001) * u, q1 = a011 + (a111 - a011) * u;
+  const r0 = p0 + (p1 - p0) * v, r1 = q0 + (q1 - q0) * v;
+  return r0 + (r1 - r0) * w;
 }
 function fbm(x, y, z, oct = 5) {
   let a = 0.5, f = 1, s = 0;
@@ -3729,6 +3733,8 @@ panelBody.addEventListener('click', (e) => {
     if (go.dataset.go === 'notify') openContact({ type: 'General enquiry', message: 'Please let me know when new courses and documents arrive at The Exchange.' });
     else if (go.dataset.go === 'core') enterCore();
     else if (go.dataset.go === 'civ') openCiv();
+    else if (go.dataset.go === 'fuel') openFuel();
+    else if (go.dataset.go === 'station') openStation();
     else if (go.dataset.go === 'land') landAt(+go.dataset.region);
     else if (go.dataset.go === 'book') openContact({ type: 'Book expertise' });
     else if (go.dataset.go === 'mindaloo') openSpecial('mindaloo');
@@ -5249,11 +5255,29 @@ function stepFireworks(t, dt) {
 
 // The Civilisation: the robots' world in numbers, today
 const fmtN = (n) => n.toLocaleString('en-AU');
+// How far off the world they have got: the station, the moon outpost, and the world they can't reach yet.
+function civVoyageHtml() {
+  const v = todayPlan() && todayPlan().voyage;
+  return `<section><h3>The voyage</h3><div class="civ-stats"><div><b>${station.modules}/16</b><span>station modules</span></div><div><b>${outpost.days}</b><span>days on the moon</span></div><div><b>${outpost.pct}%</b><span>moon outpost</span></div></div>`
+    + (v ? `<p class="civ-event">${esc(v)}</p>` : '')
+    + '<p><button type="button" class="cta ghost" data-go="station">Visit their station</button></p></section>';
+}
+// Who has fuelled them today, and a way to help.
+function civFuelHtml() {
+  const t = srvNow(), since = t - (((t + 8 * 3600000) % 86400000));
+  const today = FUEL ? FUEL.boosts.filter((b) => b.at >= since) : [];
+  const names = [...new Set(today.map((b) => b.by).filter(Boolean))];
+  const live = boostLine(t);
+  const line = live || (today.length ? `Fuelled ${today.length} time${today.length > 1 ? 's' : ''} today${names.length ? ` by ${names.slice(0, 4).join(', ')}` : ''}.` : 'Nobody has fuelled them yet today.');
+  return `<section><h3>Fuel</h3><p class="civ-event">${esc(line)}</p><p><button type="button" class="cta" data-go="fuel">Fuel the robots</button></p></section>`;
+}
 function civHtml() {
   const recent = towns.days.slice(-7).reverse();
   return header({ name: 'The Civilisation', era: `Day ${WORLD_DAY}`, color: '#C9B8FF', tagline: 'A world the robots are building for themselves.', intro: dayNews() })
     + `<section><div class="civ-stats"><div><b>${fmtN(civ.pop)}</b><span>robots living here</span></div><div><b>${PLACES.length}</b><span>towns</span></div><div><b>${civ.regions.reduce((s, g) => s + g.built, 0)}</b><span>going up today</span></div></div></section>`
     + `<section><h3>Today</h3><p class="civ-event">${esc(civ.event.text)}</p></section>`
+    + civVoyageHtml()
+    + civFuelHtml()
     + `<section><h3>The continents</h3><ul class="civ-regions">${civ.regions.map((g) => `<li style="--c:${REGIONS[g.ri].color}"><button type="button" class="jump" data-region="${g.ri}">${esc(REGIONS[g.ri].name)}</button><span>${g.towns} towns · ${fmtN(g.pop)} robots</span><span>makes <i style="--k:${RES_COL[g.ri].getStyle()}"></i>${esc(RES[g.ri].many)} · ${fmtN(g.make)} a day</span></li>`).join('')}</ul></section>`
     + `<section><h3>Today’s trades</h3><ul class="civ-trades">${civ.trades.map((tr) => `<li><i style="--k:${RES_COL[tr.from].getStyle()}"></i>${esc(REGIONS[tr.from].name)} → ${esc(REGIONS[tr.to].name)}<span>${fmtN(tr.qty)} ${esc(RES[tr.from].many)}</span></li>`).join('')}</ul><p class="sub">Couriers carry them between towns, glowing in their colour.</p></section>`
     + `<section><h3>Recent history</h3><ol class="civ-history">${recent.map((d) => `<li><span class="yr">Day ${d.day}</span><div>${esc(d.headline || (d.made.length ? `${d.made.length} new town${d.made.length > 1 ? 's' : ''}: ${[...new Set(d.made.map((p) => (p.colony ? UNCHARTED.name : REGIONS[p.region].name)))].join(', ')}` : 'A quiet day of finishing touches.'))}${d.made.filter((p) => p.name).length ? `<small>${esc(d.made.map((p) => p.name).filter(Boolean).join(' · '))}</small>` : ''}</div></li>`).join('')}</ol></section>`;
@@ -5498,6 +5522,24 @@ const voyage = (() => {
   return { rockets, ferries, pad, nextRocket: 7, nextFerry: 12, launched: 0 };
 })();
 const _vA = new THREE.Vector3(), _vB = new THREE.Vector3();
+// While the world is fuelled, a ring of energy breathes around it: gold and green, stronger the faster they're running.
+const fuelHalo = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  [[0, 'rgba(0,0,0,0)'], [0.385, 'rgba(0,0,0,0)'], [0.4, 'rgba(255,220,150,0.5)'], [0.415, 'rgba(160,255,210,0.16)'], [0.45, 'rgba(124,255,196,0.03)'], [0.5, 'rgba(0,0,0,0)']]
+    .forEach(([o, col]) => grad.addColorStop(o, col));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  sp.scale.setScalar(5.2);
+  sp.visible = false;
+  scene.add(sp);
+  return sp;
+})();
 function stationPos(out) { return station.g.getWorldPosition(out); }
 function launch(c, from, ctrlLift, to, dur, t) {
   c.on = true; c.t0 = t; c.dur = dur; c.n = 0; c.to = to;
@@ -5544,6 +5586,9 @@ function stepVoyage(t) {
   if (dt <= 0) return;
   if (t > voyage.nextRocket) { launchRocket(t); voyage.nextRocket = t + (28 + Math.random() * 26) / Math.min(4, lifeClock.speed || 1); }
   if (station.modules >= 16 && t > voyage.nextFerry) { launchFerry(t); voyage.nextFerry = t + 18 + Math.random() * 16; }
+  const sp = lifeClock.speed || 1;
+  fuelHalo.visible = sp > 1;
+  if (sp > 1) fuelHalo.material.opacity = (0.16 + 0.14 * Math.min(1, (sp - 1) / 9)) * (0.7 + 0.3 * Math.sin(t * 2.2));
   voyage.rockets.forEach((c) => stepCraft(c, t, true));
   voyage.ferries.forEach((c) => stepCraft(c, t, false));
 }
@@ -5719,8 +5764,15 @@ function openFuel() {
 {
   const q = new URLSearchParams(location.search);
   const got = q.get('fuelled');
-  if (got || q.get('fuel')) history.replaceState(null, '', location.pathname + location.hash);
+  if (got || q.get('fuel')) { q.delete('fuelled'); q.delete('fuel'); history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash); }
   const tier = FUEL_TIERS.find((t) => t.id === got);
+  if (tier && tier.id === 'lightspeed' && !reduceMotion) { // a moment of light speed as they come back
+    const w = document.createElement('div');
+    w.className = 'warp';
+    w.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="--a:${i * 10 + Math.random() * 8}deg;--d:${(Math.random() * 0.5).toFixed(2)}s"></i>`).join('');
+    document.body.appendChild(w);
+    setTimeout(() => w.remove(), 4200);
+  }
   if (tier) {
     setTimeout(() => {
       toast(tier.id === 'lightspeed' ? 'Light speed. Today’s build is finished, thanks to you.' : `Thank you. The robots are running at ${tier.big} for the next hour.`, 7000);
@@ -5908,7 +5960,7 @@ if (/blacktest/.test(location.hash)) { // for testing: one object that outputs i
   planet.add(bad);
 }
 if (/dev/.test(location.hash) || /td1dev/.test(location.search)) {
-  window.td1 = { voyage, launchRocket, launchFerry, station, nova, THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
+  window.td1 = { voyage, fuelHalo, lifeClock, openFuel, openCiv, launchRocket, launchFerry, station, nova, THREE, PLACES, TOWN_MAX, land, walk, talkUi, TALKS, startTalk, clock, renderer, composer, scene, camera, spin, planet, sunDir, latLon, flyTo, syncSpin, cities, landAt, selectRegion, surf: surfaceRadius, greetRobot, MSAA, safe, mindaloo, robots, ships, flocks, sats, comet, skip: () => { enterWorld(false, false); cine.skip = true; }, setSun: (rad) => { sunShift = rad; }, get introDone() { return introDone; } };
 }
 
 /* ------------------------------------------------------------------ no WebGL: still a usable site */
