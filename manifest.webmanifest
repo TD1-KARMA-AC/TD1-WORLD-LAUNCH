@@ -1,0 +1,13 @@
+{
+  "name": "TD1.WORLD",
+  "short_name": "TD1.WORLD",
+  "description": "A living world, built by robots every day. Powered by Mindaloo AC and Karma Core.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#03040a",
+  "theme_color": "#03040a",
+  "icons": [
+    { "src": "/world/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/world/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
