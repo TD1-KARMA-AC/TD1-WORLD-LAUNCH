@@ -23,7 +23,11 @@ const $ = (s) => document.querySelector(s);
 const DEG = Math.PI / 180;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const isSmall = () => innerWidth < 760;
+// The screen size, read once per resize. Reading innerWidth after moving a label forces the browser to lay the page out
+// again, and the labels did it once each per frame (Pixel 9 Pro profile, 5 Dec 2026: 5% of the main thread).
+const VP = { w: innerWidth, h: innerHeight };
+addEventListener('resize', () => { VP.w = innerWidth; VP.h = innerHeight; });
+const isSmall = () => VP.w < 760;
 const UNCH = REGIONS.length; // region index for the uncharted isles
 
 let renderer;
@@ -34,14 +38,14 @@ try {
   throw e;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(VP.w, VP.h);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.xr.enabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(42, VP.w / VP.h, 0.05, 200);
 camera.position.set(0, 2.4, 11);
 const rig = new THREE.Group(); // in VR the headset moves the camera inside this rig
 scene.add(rig);
@@ -74,7 +78,7 @@ function msaaWorks(samples) {
   } catch (e) { return false; }
 }
 const MSAA = !/nomsaa/.test(location.hash) && msaaWorks(4) ? 4 : 0;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: MSAA }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(VP.w * renderer.getPixelRatio(), VP.h * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: MSAA }));
 composer.addPass(new RenderPass(scene, camera));
 // Clean-up pass: if any shader on some device produces an invalid pixel (NaN or infinity), it's zeroed here.
 // Without this the glow would smear one bad pixel across the whole screen and the world would go black.
@@ -94,10 +98,10 @@ const sanitize = new ShaderPass({
 });
 if (!/nosan/.test(location.hash)) composer.addPass(sanitize);
 const bloomScale = isSmall() || isTouch ? 0.4 : 0.75;
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bloomScale, innerHeight * bloomScale), 0.7, 0.55, 0.72);
+const bloom = new UnrealBloomPass(new THREE.Vector2(VP.w * bloomScale, VP.h * bloomScale), 0.7, 0.55, 0.72);
 composer.addPass(bloom);
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: isTouch ? 0.006 : 0.01 }, uVignette: { value: 1 }, uCA: { value: isTouch ? 0.0008 : 0.0014 }, uDof: { value: 0 }, uAspect: { value: innerWidth / innerHeight } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: isTouch ? 0.006 : 0.01 }, uVignette: { value: 1 }, uCA: { value: isTouch ? 0.0008 : 0.0014 }, uDof: { value: 0 }, uAspect: { value: VP.w / VP.h } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uVignette; uniform float uCA; uniform float uDof; uniform float uAspect; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + fract(uTime) * 61.0) * 43758.5453); }
@@ -3056,8 +3060,8 @@ function enableMotion() {
 if (!(window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function')) enableMotion();
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
-  parallax.mx = (e.clientX / innerWidth) * 2 - 1;
-  parallax.my = (e.clientY / innerHeight) * 2 - 1;
+  parallax.mx = (e.clientX / VP.w) * 2 - 1;
+  parallax.my = (e.clientY / VP.h) * 2 - 1;
 });
 function applyParallax(t) {
   if (reduceMotion || !introDone || walk.on) return; // the opening shot frames itself; on the street your eyes are your own
@@ -3875,7 +3879,7 @@ let pointer = null, hover = null, downAt = null;
 const _tsV = new THREE.Vector3();
 function toScreen(v) {
   const p = _tsV.copy(v).project(camera);
-  return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight, z: p.z };
+  return { x: (p.x * 0.5 + 0.5) * VP.w, y: (-p.y * 0.5 + 0.5) * VP.h, z: p.z };
 }
 function facing(v) { return v.clone().normalize().dot(camera.position.clone().normalize()) > 0.18; }
 function nearest(list, px, py, radius) {
@@ -3890,7 +3894,7 @@ function nearest(list, px, py, radius) {
 }
 function pick(px, py) {
   if (coreTarget) {
-    ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
+    ndc.set((px / VP.w) * 2 - 1, -(py / VP.h) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects([realm, mindaloo.userData.body, coreBall, ...exchange.userData.pick], false)[0];
     if (!hit) return null;
@@ -3918,7 +3922,7 @@ function pick(px, py) {
   }
   const mi = nearest(monoliths, px, py, reach);
   if (mi !== null) return { kind: 'monolith', index: mi, label: monoliths[mi].entry[1], sub: monoliths[mi].entry[0] };
-  ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
+  ndc.set((px / VP.w) * 2 - 1, -(py / VP.h) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects([realm, mindaloo.userData.body, ...exchange.userData.pick, pickSphere], false)[0];
   if (!hit) return null;
@@ -3999,7 +4003,7 @@ function syncGhost() {
 // Where the ray under screen point (px, py) meets a sphere of radius r around the world's centre.
 function sphereHit(px, py, r, out, cam = camera) {
   cam.updateMatrixWorld();
-  _gn.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
+  _gn.set((px / VP.w) * 2 - 1, -(py / VP.h) * 2 + 1);
   _gr.setFromCamera(_gn, cam);
   const o = _gr.ray.origin, d = _gr.ray.direction;
   const b = o.dot(d), c = o.lengthSq() - r * r, disc = b * b - c;
@@ -4038,7 +4042,7 @@ function twistBy(angle) { // turn around the line from you to the centre: your h
 }
 // Down low: drag slides you across the land at a pace set by your height, steady and predictable.
 function groundPan(dx, dy) {
-  const s = (Math.max(0.004, spin.dist - 1) * 2.4) / Math.min(innerWidth, innerHeight);
+  const s = (Math.max(0.004, spin.dist - 1) * 2.4) / Math.min(VP.w, VP.h);
   const right = _gA.set(1, 0, 0).applyQuaternion(spin.qT);
   _gR.setFromAxisAngle(right, -dy * s);
   turnWorld(_gR);
@@ -4582,13 +4586,13 @@ function frame() {
   const small = isSmall();
   const peek = panel.classList.contains('peek');
   const introOn = !$('#intro').classList.contains('gone') && !document.body.classList.contains('cine');
-  const tx = open && !small ? Math.min(440, innerWidth * 0.4) / 2 : (introOn && !small ? -Math.min(220, innerWidth * 0.12) : 0);
-  const introUp = introOn && small ? innerHeight * 0.1 : 0;
-  const ty = open && small ? (peek ? (document.body.classList.contains('touring') ? 30 : 70) : innerHeight * 0.3) : introUp;
+  const tx = open && !small ? Math.min(440, VP.w * 0.4) / 2 : (introOn && !small ? -Math.min(220, VP.w * 0.12) : 0);
+  const introUp = introOn && small ? VP.h * 0.1 : 0;
+  const ty = open && small ? (peek ? (document.body.classList.contains('touring') ? 30 : 70) : VP.h * 0.3) : introUp;
   offX += (tx - offX) * 0.08;
   offY += (ty - offY) * 0.08;
   if (Math.abs(offX) < 0.5 && Math.abs(offY) < 0.5 && !open && !introOn) { camera.clearViewOffset(); return; }
-  camera.setViewOffset(innerWidth, innerHeight, offX, offY, innerWidth, innerHeight);
+  camera.setViewOffset(VP.w, VP.h, offX, offY, VP.w, VP.h);
 }
 
 
@@ -4603,11 +4607,13 @@ function setQuality(level) {
   level = THREE.MathUtils.clamp(level, 0, 2);
   if (level === quality.level) return;
   quality.level = level;
-  const dpr = Math.min(devicePixelRatio, [1.5, 1.75, 2][level]); // sharpness is the last thing to give
+  // sharpness is the last thing to give. Phones draw at 1.5x at level 1: on a Pixel 9 Pro (Mali-G715) 1.75x held the
+  // world at ~43 fps with the glow on; at 1.5x it keeps the glow and the frame rate (5 Dec 2026).
+  const dpr = Math.min(devicePixelRatio, (isTouch ? [1.25, 1.5, 2] : [1.5, 1.75, 2])[level]);
   renderer.setPixelRatio(dpr);
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(VP.w, VP.h);
   composer.setPixelRatio(dpr);
-  composer.setSize(innerWidth, innerHeight);
+  composer.setSize(VP.w, VP.h);
   bloom.enabled = level > 0;
   WEATHER.uShadow.value = level >= 1 && !baseShadowOff ? baseShadow : 0;
   const keep = [0.4, 0.7, 1][level];
@@ -4697,7 +4703,7 @@ function showDiag() {
     `GPU: ${gpu}`,
     `WebGL2: ${renderer.capabilities.isWebGL2} · max samples ${renderer.capabilities.maxSamples} · MSAA ${MSAA}`,
     `float buffers: ${Boolean(gl.getExtension('EXT_color_buffer_float'))} / half ${Boolean(gl.getExtension('EXT_color_buffer_half_float'))}`,
-    `quality ${quality.level} · pixel ratio ${renderer.getPixelRatio().toFixed(2)} · screen ${innerWidth}×${innerHeight}`,
+    `quality ${quality.level} · pixel ratio ${renderer.getPixelRatio().toFixed(2)} · screen ${VP.w}×${VP.h}`,
     `safe mode: ${safe.log.length ? safe.log.join(' → ') : 'not needed'}`,
     `frame ${Math.round(1000 / Math.max(1, (quality.frames.reduce((a, b) => a + b, 0) / Math.max(1, quality.frames.length)) || 16))} fps (approx)`,
     ...diagErrors.slice(-8),
@@ -4737,8 +4743,8 @@ function stepNearCard() {
   const dist = camera.position.length();
   let best = -1;
   if (introDone && !flight && !panel.classList.contains('open') && coreMix < 0.05 && spin.energy < 0.2 && dist < 2.05) {
-    const cx = innerWidth / 2, cy = innerHeight / 2;
-    let bd = Math.min(innerWidth, innerHeight) * (dist < 1.1 ? 0.45 : 0.2);
+    const cx = VP.w / 2, cy = VP.h / 2;
+    let bd = Math.min(VP.w, VP.h) * (dist < 1.1 ? 0.45 : 0.2);
     const camDir = camera.position.clone().normalize();
     cities.forEach((c, i) => {
       if (!facing(c.pos)) return;
@@ -4793,7 +4799,13 @@ const introEl = $('#intro');
 function updateLabels() {
   const camDir = _lC.copy(camera.position).normalize();
   // keep labels off the welcome text while it is up
-  const ir = introEl && !introEl.classList.contains('gone') && introEl.offsetParent ? introEl.getBoundingClientRect() : null;
+  // measured at most twice a second: reading its box forces a layout, and it only moves when the screen does
+  const nowMs = performance.now();
+  if (nowMs - (updateLabels.irAt || 0) > 500) {
+    updateLabels.irAt = nowMs;
+    updateLabels.ir = introEl && !introEl.classList.contains('gone') && introEl.offsetParent ? introEl.getBoundingClientRect() : null;
+  }
+  const ir = updateLabels.ir;
   const camDist = camera.position.length();
   labels.forEach((l) => {
     const p = l.getPos();
@@ -4820,7 +4832,7 @@ function updateLabels() {
     const s = vis > 0.005 ? toScreen(p) : null;
     if (s && s.z > 1) vis = 0; // behind you
     if (s && vis > 0) {
-      const W = innerWidth, H = innerHeight, top = isSmall() ? (tour.on ? 128 : 74) : 84, bottom = isSmall() ? (panel.classList.contains('open') ? (panel.classList.contains('peek') ? 170 : H * 0.64) : 120) : 96;
+      const W = VP.w, H = VP.h, top = isSmall() ? (tour.on ? 128 : 74) : 84, bottom = isSmall() ? (panel.classList.contains('open') ? (panel.classList.contains('peek') ? 170 : H * 0.64) : 120) : 96;
       const edge = Math.min(s.x - 46, W - s.x - 46, s.y - top, H - bottom - s.y);
       vis *= THREE.MathUtils.clamp(edge / 36, 0, 1);
       if (ir && s.x > ir.left - 60 && s.x < ir.right + 60 && s.y > ir.top - 20 && s.y < ir.bottom + 20) vis *= 0.0;
@@ -4964,8 +4976,8 @@ function updateFlare() {
   const vis = clear * sstep(toSun.dot(fwd), 0.5, 0.8) * (1 - sstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 0.95, 1.3));
   flareEl.style.opacity = vis.toFixed(3);
   if (vis < 0.005) return;
-  const sx = (p.x * 0.5 + 0.5) * innerWidth, sy = (-p.y * 0.5 + 0.5) * innerHeight;
-  const cx = innerWidth / 2, cy = innerHeight / 2;
+  const sx = (p.x * 0.5 + 0.5) * VP.w, sy = (-p.y * 0.5 + 0.5) * VP.h;
+  const cx = VP.w / 2, cy = VP.h / 2;
   flareParts.forEach((el, i) => {
     const k = FLARE_K[i];
     el.style.transform = `translate(${sx + (cx - sx) * k * 2}px, ${sy + (cy - sy) * k * 2}px) translate(-50%, -50%)`;
@@ -5072,7 +5084,7 @@ function stepTalk(t) {
     const head = _tk.copy(line.who.pos).addScaledVector(line.who.d, ROBOT_H * robotK * 0.6);
     const s = toScreen(head);
     const greeting = sayBot && (c.a === sayBot || c.b === sayBot); // you tapped one of them: their hello wins
-    const vis = !greeting && s.z < 1 && s.x > -40 && s.x < innerWidth + 40 && s.y > 40 && s.y < innerHeight;
+    const vis = !greeting && s.z < 1 && s.x > -40 && s.x < VP.w + 40 && s.y > 40 && s.y < VP.h;
     if (c.el.dataset.text !== line.text) {
       c.el.dataset.text = line.text;
       c.el.querySelector('b').textContent = line.who.name + (c.think ? ' · thinking' : '');
@@ -5721,12 +5733,12 @@ function loop() {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = VP.w / VP.h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
-  bloom.resolution.set(innerWidth * bloomScale, innerHeight * bloomScale);
-  lens.uniforms.uAspect.value = innerWidth / innerHeight;
+  renderer.setSize(VP.w, VP.h);
+  composer.setSize(VP.w, VP.h);
+  bloom.resolution.set(VP.w * bloomScale, VP.h * bloomScale);
+  lens.uniforms.uAspect.value = VP.w / VP.h;
 });
 
 document.body.classList.add('ready');
