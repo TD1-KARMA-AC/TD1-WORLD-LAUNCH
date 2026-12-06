@@ -1,4 +1,4 @@
-# Every night just after midnight in Perth, Claude plans what TD1.WORLD builds next (scripts/grow.mjs).
+# Every night just after midnight in Perth, Claude plans what TD1WORLD builds next (scripts/grow.mjs).
 # Needs the repository secret ANTHROPIC_API_KEY. Without it the job does nothing and the world follows its own plan.
 # GitHub only runs scheduled jobs from the default branch, so this file must also be on that branch.
 name: Grow the world

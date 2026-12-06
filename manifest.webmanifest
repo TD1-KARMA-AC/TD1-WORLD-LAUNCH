@@ -1,6 +1,6 @@
 {
-  "name": "TD1.WORLD",
-  "short_name": "TD1.WORLD",
+  "name": "TD1WORLD",
+  "short_name": "TD1WORLD",
   "description": "A living world, built by robots every day. Powered by Mindaloo AC and Karma Core.",
   "start_url": "/",
   "display": "standalone",

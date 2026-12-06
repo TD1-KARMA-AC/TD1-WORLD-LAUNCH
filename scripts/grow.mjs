@@ -1,4 +1,4 @@
-// The world's nightly architect. Run once a day (just after midnight, Perth time): it asks Claude what TD1.WORLD
+// The world's nightly architect. Run once a day (just after midnight, Perth time): it asks Claude what TD1WORLD
 // builds next, checks the answer, and adds it to world/growth.json. The site reads that file and the robots build it.
 // Without ANTHROPIC_API_KEY it changes nothing, and the world follows its own seeded plan for the day.
 //
@@ -22,7 +22,7 @@ built.uncharted = 0; // the robots' island colonies over the sea
 growth.days.forEach((d) => (d.towns || []).forEach((t) => { if (t.region in built) built[t.region]++; }));
 const recent = growth.days.slice(-7).map((d) => `Day ${d.day}: ${d.headline}`).join('\n') || '(nothing yet: this is the first night)';
 
-const system = `You are the architect of TD1.WORLD, a living 3D planet where each continent is an idea about AI and little robots build towns on it.
+const system = `You are the architect of TD1WORLD, a living 3D planet where each continent is an idea about AI and little robots build towns on it.
 Each night you decide what the robots start building tomorrow. Keep the world coherent and growing; favour continents that have had less lately, but follow the story.
 Reply with JSON only, no prose, in exactly this shape:
 {"headline": "one short line of world news, under 140 characters, present tense, warm and a little wonder-filled",

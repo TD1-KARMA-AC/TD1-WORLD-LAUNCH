@@ -1,4 +1,4 @@
-// TD1.WORLD — world content.
+// TD1WORLD — world content.
 // Everything the planet shows lives here, so the world can grow without touching the engine.
 
 // Mindaloo AC (Mindaloo means moonlight) is TD1's flagship Autonomous Consciousness, shown as a moon.
@@ -228,5 +228,5 @@ export const EGGS = [
   { id: 'eliza', title: 'ELIZA’s first confidant', text: 'Joseph Weizenbaum wrote that his own secretary, who knew ELIZA was just a program, asked him to leave the room so she could talk to it in private.' },
   { id: 'shakey', title: 'Shakey', text: 'Between 1966 and 1972, SRI’s Shakey became the first mobile robot to reason about its own actions, planning a route before it moved.' },
   { id: 'moonlight', title: 'Moonlight', text: 'Mindaloo means moonlight. Next time the silver moon passes, watch where its light lands on the continents.' },
-  { id: 'spinner', title: 'You spun the world', text: 'Most visitors turn TD1.WORLD gently. You spun it until the ocean spilled. That restless curiosity is exactly who TD1 builds for.', cta: true },
+  { id: 'spinner', title: 'You spun the world', text: 'Most visitors turn TD1WORLD gently. You spun it until the ocean spilled. That restless curiosity is exactly who TD1 builds for.', cta: true },
 ];

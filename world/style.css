@@ -1,4 +1,4 @@
-/* TD1.WORLD: the console for a living planet. Its look is Mindaloo AC's (the skin at the end of this file). */
+/* TD1WORLD: the console for a living planet. Its look is Mindaloo AC's (the skin at the end of this file). */
 :root {
   --bg: #03040a;
   --ink: #e8ecf6;
@@ -729,7 +729,7 @@ body.panel-open #walk-btn, body.menu-open #walk-btn { opacity: 0; pointer-events
   background: linear-gradient(rgba(127, 216, 255, 0.85), rgba(127, 216, 255, 0)); pointer-events: none; }
 
 /* ================================================================ the Mindy Cloud look (TD1 5 Dec 2026)
-   TD1.WORLD shares Mindaloo AC's design language (mindaloo-os os/design/tokens.json): the system's own display face,
+   TD1WORLD shares Mindaloo AC's design language (mindaloo-os os/design/tokens.json): the system's own display face,
    soft rounded glass, the orb colours. This layer re-skins the whole console: every cut corner becomes a rounded one
    (the corners all come from --chamfer), the instrument fonts become the system face. */
 :root {

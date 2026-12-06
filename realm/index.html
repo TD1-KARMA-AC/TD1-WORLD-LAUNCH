@@ -3,47 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
-  <link rel="icon" type="image/svg+xml" href="/realm-icon.svg" />
-  <title>REALM • The Conscious Network</title>
-  <script type="module" crossorigin src="/realm/assets/index-CyQmj7Cx.js"></script>
-  <link rel="stylesheet" crossorigin href="/realm/assets/index-_ABa4RrR.css">
+  <meta name="theme-color" content="#0b0716" />
+  <meta name="description" content="Realm by TD1WORLD: a calm place to share a thought. Mindy reflects on each one." />
+  <link rel="icon" type="image/svg+xml" href="/realm/realm-icon.svg" />
+  <title>Realm · TD1WORLD</title>
+  <script type="module" crossorigin src="/realm/assets/index-B6tFiQeL.js"></script>
+  <link rel="stylesheet" crossorigin href="/realm/assets/index-CJeR0x97.css">
 </head>
 <body>
-  <!-- Unified TD1.WORLD Navigation - Interconnected -->
-  <div id="unified-nav-container" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1001; width: 100%; max-width: 1200px; padding: 0 20px; box-sizing: border-box; pointer-events: none;"></div>
-  
   <div id="root"></div>
-  
-  <!-- Unified TD1.WORLD Navigation Script -->
-  <script src="../js/unified-navigation.js?v=16"></script>
-  <script>
-    (function() {
-      'use strict';
-      function ensureNav() {
-        if (typeof UnifiedNav === 'undefined') {
-          setTimeout(ensureNav, 50);
-          return;
-        }
-        if (UnifiedNav && UnifiedNav.init) {
-          try {
-            UnifiedNav.init();
-            console.log('✅ Realm page navigation initialized');
-          } catch (e) {
-            console.error('Navigation init error:', e);
-            setTimeout(ensureNav, 100);
-          }
-        }
-      }
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', ensureNav);
-      } else {
-        ensureNav();
-      }
-      window.addEventListener('load', ensureNav);
-      setTimeout(ensureNav, 100);
-    })();
-  </script>
 </body>
 </html>
-

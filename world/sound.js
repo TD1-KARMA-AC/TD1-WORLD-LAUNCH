@@ -1,4 +1,4 @@
-// TD1.WORLD score: an ambient soundtrack generated live with the Web Audio API. No audio files.
+// TD1WORLD score: an ambient soundtrack generated live with the Web Audio API. No audio files.
 // Each place has its own chord; the music swells with the sunrise, wind builds when the world spins,
 // the ocean splashes when it spills, and Karma Core has a heartbeat.
 

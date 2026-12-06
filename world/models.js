@@ -1,4 +1,4 @@
-// TD1.WORLD models: the real things that live on and around the world.
+// TD1WORLD models: the real things that live on and around the world.
 // Each model is built from simple shapes merged into one geometry, with its own colours baked in
 // (attribute `color`) and a glow amount per part (attribute `aGlow`) for lights, eyes and screens.
 // Units: a model is about 1 tall (or 1 long); the world scales each one into place.

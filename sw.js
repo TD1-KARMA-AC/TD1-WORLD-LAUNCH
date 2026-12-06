@@ -1,4 +1,4 @@
-// The old TD1.WORLD site installed a caching service worker.
+// The old TD1WORLD site installed a caching service worker.
 // This replacement clears those caches and removes itself, so every visitor gets the new world.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

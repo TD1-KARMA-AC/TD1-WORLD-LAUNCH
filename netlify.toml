@@ -1,4 +1,4 @@
-# TD1.WORLD — static site, no build step.
+# TD1WORLD — static site, no build step.
 [build]
   publish = "."
   command = ""
@@ -31,6 +31,12 @@
 # Parked code and archived notes are kept in the repo but never served.
 [[redirects]]
   from = "/_parked/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/realm-src/*"
   to = "/404"
   status = 404
   force = true

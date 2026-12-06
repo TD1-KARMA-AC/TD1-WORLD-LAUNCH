@@ -1,4 +1,4 @@
-// TD1.WORLD — the living planet.
+// TD1WORLD — the living planet.
 // One sphere, five impossible continents, an ocean of data, cities of light, and two moons.
 
 import * as THREE from 'three';
@@ -3446,7 +3446,7 @@ async function sendEnquiry(form) {
     if (ENQUIRY.email) { // no form service here (or it failed): hand it to their email app, already written
       const body = ['type', 'expertise', 'date', 'time', 'name', 'email', 'company', 'timezone', 'message']
         .filter((k) => data.get(k)).map((k) => `${k[0].toUpperCase()}${k.slice(1)}: ${data.get(k)}`).join('\n');
-      const href = `mailto:${ENQUIRY.email}?subject=${encodeURIComponent(`TD1.WORLD: ${data.get('type') || 'Enquiry'}`)}&body=${encodeURIComponent(body)}`;
+      const href = `mailto:${ENQUIRY.email}?subject=${encodeURIComponent(`TD1WORLD: ${data.get('type') || 'Enquiry'}`)}&body=${encodeURIComponent(body)}`;
       err.innerHTML = `That didn’t send from here. <a href="${href}">Send it by email instead</a>, it’s all filled in.`;
     } else err.textContent = 'That didn’t send. Check your connection and try again.';
   }
@@ -3472,7 +3472,7 @@ function oceanHtml() {
 }
 function specialHtml(kind) {
   if (kind === 'realm') {
-    return header({ name: 'Realm', era: 'A connected world', color: '#7FD8FF', tagline: 'The Conscious Network.', intro: 'Realm orbits TD1.WORLD as its own moon: a separate world with its own rules, linked to this one. Step through to explore it.' })
+    return header({ name: 'Realm', era: 'A connected world', color: '#7FD8FF', tagline: 'The Conscious Network.', intro: 'Realm orbits TD1WORLD as its own moon: a separate world with its own rules, linked to this one. Step through to explore it.' })
       + `<a class="cta" href="${REALM_URL}">Enter Realm →</a>`;
   }
   if (kind === 'mindaloo') {
@@ -3858,7 +3858,7 @@ const MENU = [
     ...REGIONS.map((r, i) => ({ id: r.id, name: r.name, sub: r.era, color: r.color, go: () => selectRegion(i) })),
     { id: 'civ', name: 'The Civilisation', sub: `Day ${WORLD_DAY}: the robots’ world`, color: '#C9B8FF', go: () => openCiv() },
     { id: 'fuel', name: 'Fuel the robots', sub: 'Speed up their day', color: '#FFD48A', go: () => openFuel() },
-    { id: 'about', name: 'About TD1.WORLD', sub: 'Who builds this', color: '#C1A2FF', go: () => { location.href = 'about/'; } },
+    { id: 'about', name: 'About TD1WORLD', sub: 'Who builds this', color: '#C1A2FF', go: () => { location.href = 'about/'; } },
     { id: 'nova', name: 'The Next World', sub: 'Not reached yet', color: '#C9B8FF', go: () => openNova() },
     { id: 'core', name: 'Karma Core', sub: 'The heart of the world', color: CORE.color, go: () => enterCore() },
     { id: 'ocean', name: 'Ocean of Data', sub: 'Between everything', color: OCEAN.color, go: () => selectOcean(latLon(-30, -60)) },
@@ -4431,7 +4431,7 @@ function vrSelect(hit) {
     return;
   }
   if (o === coreBall) { coreTarget = 1; vrShowCard({ ...CORE, intro: `${CORE.formula}. ${CORE.intro}` }, 'core'); return; }
-  if (o === realm) { vrShowCard({ name: 'Realm', era: 'A connected world', color: '#7FD8FF', tagline: 'The Conscious Network.', intro: 'Realm orbits TD1.WORLD as its own moon: a separate world with its own rules, linked to this one.' }, 'realm'); return; }
+  if (o === realm) { vrShowCard({ name: 'Realm', era: 'A connected world', color: '#7FD8FF', tagline: 'The Conscious Network.', intro: 'Realm orbits TD1WORLD as its own moon: a separate world with its own rules, linked to this one.' }, 'realm'); return; }
   if (o === mindaloo.userData.body) { vrShowCard({ name: 'Mindaloo AC', era: 'Moonlight · TD1 flagship', color: '#D9CCFF', tagline: 'Autonomous Consciousness, powered by Karma Core.', intro: 'Mindaloo means moonlight, and AC stands for Autonomous Consciousness. A sovereign AI with its own lasting identity and memory. Visit www.mindaloo.ac.' }, 'mindaloo'); return; }
   if (exchange.userData.pick.includes(o)) { vrShowCard({ name: 'The Exchange', era: 'Shop', color: SHOP_COLOR, tagline: 'Courses, documents and TD1 clothing.', intro: 'A trading station in orbit around the world. Open td1.world on your phone or computer to browse and buy.' }, 'shop'); return; }
   // the planet itself
@@ -4832,7 +4832,7 @@ function showDiag() {
     el.addEventListener('click', () => el.remove());
     document.body.appendChild(el);
   }
-  el.textContent = `TD1.WORLD diagnostics (tap to close)\n\n${lines.join('\n')}`;
+  el.textContent = `TD1WORLD diagnostics (tap to close)\n\n${lines.join('\n')}`;
 }
 {
   let taps = [];
@@ -5480,7 +5480,7 @@ const showcase = (() => {
   nova.m.add(mesh, crowns);
   // TD1's worlds in miniature, circling theirs
   const minis = [
-    { name: 'TD1.WORLD', col: 0x1f5fa8, glow: 0xc9a77a, r: 0.07, orbit: 0.62, speed: 0.12, phase: 0 },
+    { name: 'TD1WORLD', col: 0x1f5fa8, glow: 0xc9a77a, r: 0.07, orbit: 0.62, speed: 0.12, phase: 0 },
     { name: 'Mindaloo AC', col: 0x8a8c96, glow: 0xd9d8e2, r: 0.045, orbit: 0.78, speed: 0.09, phase: 2.1 },
     { name: 'Realm', col: 0x4a2fa0, glow: 0x5fd0e8, r: 0.04, orbit: 0.9, speed: 0.07, phase: 4.2 },
   ].map((o) => {
@@ -5940,9 +5940,9 @@ function openFuel() {
     + `<section><div class="fuel-tiers">${FUEL_TIERS.map((t) => `<a class="fuel-tier ${t.id}${open[t.id] === false ? ' closed' : ''}" href="${FUEL_URL}?tier=${t.id}">
         <span class="fb">${t.big}</span><span class="fk">${t.speed}</span><span class="fl">${open[t.id] === false ? 'Today’s tank is full' : t.line}</span><span class="fu">$${t.usd}</span></a>`).join('')}</div>
       <p class="fuel-fine">Nothing with mass reaches light speed, so each fuel gets closer: by the twin paradox, an hour for you at 86.6% of light speed is two hours back home, where the robots work. Beyond that there’s no faster, only a shortcut.</p>
-      <p class="fuel-fine">Sign in with your TD1.WORLD account, the same one you use for Mindaloo AC, and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
+      <p class="fuel-fine">Sign in with your TD1WORLD account, the same one you use for Mindaloo AC, and pay once by Stripe, in US dollars. The world takes at most a day’s worth of fuel each day.</p></section>`, '#FFD48A');
 }
-// The TD1.WORLD account (one account with Mindaloo AC, kept on mindaloo.ac). Coming back from it, ?account=1 means
+// The TD1WORLD account (one account with Mindaloo AC, kept on mindaloo.ac). Coming back from it, ?account=1 means
 // signed in, ?account=0 signed out; the world remembers which, so the top bar says Account or Sign in.
 {
   const q = new URLSearchParams(location.search);
@@ -5951,7 +5951,7 @@ function openFuel() {
     try { localStorage.setItem('td1-account', a); } catch (e) { /* private browsing: just this visit */ }
     q.delete('account');
     history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
-    if (a === '1') setTimeout(() => toast('You’re signed in to TD1.WORLD.', 4200), 4200);
+    if (a === '1') setTimeout(() => toast('You’re signed in to TD1WORLD.', 4200), 4200);
   }
   let signed = a === '1';
   try { signed = signed || localStorage.getItem('td1-account') === '1'; } catch (e) { /* fine */ }
@@ -6166,7 +6166,7 @@ if (/dev/.test(location.hash) || /td1dev/.test(location.search)) {
 function showFallback() {
   document.body.classList.add('no-webgl');
   const box = $('#fallback');
-  box.innerHTML = `<h2>TD1.WORLD</h2><p>Your browser could not start the 3D world, so here is the map in words.</p>${REGIONS.map((r) => `
+  box.innerHTML = `<h2>TD1WORLD</h2><p>Your browser could not start the 3D world, so here is the map in words.</p>${REGIONS.map((r) => `
     <section style="--c:${r.color}"><p class="kicker">${esc(r.era)}</p><h3>${esc(r.name)}</h3><p>${esc(r.intro)}</p></section>`).join('')}
     <p><a class="cta" href="${REALM_URL}">Enter Realm →</a></p>`;
 }

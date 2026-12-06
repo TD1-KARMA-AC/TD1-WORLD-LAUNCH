@@ -1,4 +1,4 @@
-# TD1.WORLD
+# TD1WORLD
 
 A living 3D world of intelligence. Visitors land on a planet they can spin, zoom and fly around. Every landmass is an idea:
 
@@ -23,7 +23,7 @@ Grab the world and spin it any way you like. Controls work like Google Earth: th
 
 **VR:** on a Meta Quest (or any WebXR headset) an **Enter VR** button appears. You stand in space beside the world: grab it (grip or pinch) to spin it, point and pull the trigger to select places and read floating cards, use the thumbstick to move closer, B/Y for Karma Core and A/X to close. Spin it hard and the ocean spills in VR too.
 
-**Cinematic:** the site opens on a gate (TD1.WORLD, *Enter the world*). That one tap is what lets the browser play sound, so the music is there from the first frame: a deep hit, a rising rush, and a shimmering chord as the sun breaks the horizon. *Enter without sound* is there too, and remembered. Then comes a letterboxed sunrise over the planet's edge and a pull-back reveal (tap or press any key to skip; `#cine=2000` freezes the shot at 2 s for framing). Everything renders through a film pipeline: bloom, lens flare, vignette, grain, lens fringing and a filmic grade. VR renders directly for headset performance. Flights bank like a drone, close-ups pull focus, and an original ambient score (`world/sound.js`, generated live, no audio files) follows you from place to place. Sound is on by default and can be switched off in the top bar.
+**Cinematic:** the site opens on a gate (TD1WORLD, *Enter the world*). That one tap is what lets the browser play sound, so the music is there from the first frame: a deep hit, a rising rush, and a shimmering chord as the sun breaks the horizon. *Enter without sound* is there too, and remembered. Then comes a letterboxed sunrise over the planet's edge and a pull-back reveal (tap or press any key to skip; `#cine=2000` freezes the shot at 2 s for framing). Everything renders through a film pipeline: bloom, lens flare, vignette, grain, lens fringing and a filmic grade. VR renders directly for headset performance. Flights bank like a drone, close-ups pull focus, and an original ambient score (`world/sound.js`, generated live, no audio files) follows you from place to place. Sound is on by default and can be switched off in the top bar.
 
 **Alive and real:**
 - **Night side:** as the world turns away from the sun its towns light up, with suburbs and winding roads glowing between them, and a golden-hour band runs along the line between day and night.
@@ -73,7 +73,7 @@ docs/archive/         old setup and fix notes (kept, not served)
 
 ## Launch day checklist
 
-- [ ] Netlify has credit and the site deploys from `TD1-World-Live` (or merge it into `main`).
+- [ ] Netlify has credit and the site deploys from `TD1WORLD-Live` (or merge it into `main`).
 - [ ] Netlify → Forms → `enquiry`: turn on email notifications so enquiries reach you. If the form can't send, it falls back to an email to `td1@td1.world` (`ENQUIRY.email`).
 - [ ] Shop: the TD1WORLD store (https://shop.td1.world) is connected; if its catalogue can't be reached, the Winter Tee and Wrist Wraps show from `SHOP.featured` in `world/data.js`. Clothing shows the **Shop** collection. Create **courses** and **documents** collections in Shopify and those tabs fill themselves. Prices show in the store's currency (currently USD).
 - [ ] Optional: a Calendly or Cal.com link in `ENQUIRY.bookingUrl`, and your real expertise list in `ENQUIRY.expertise`.
@@ -104,7 +104,7 @@ Then open http://localhost:8000.
 
 ## The growing world
 
-TD1.WORLD grows every day. Day 1 was 12 October 2026 (Perth). Each day new towns break ground, and their buildings
+TD1WORLD grows every day. Day 1 was 12 October 2026 (Perth). Each day new towns break ground, and their buildings
 rise through the day while robots work on them. Today's towns wear a "New" name tag, and the day's news shows after the intro.
 
 - `world/growth.json` holds each day's plan: a headline and 1 to 3 towns (continent, size, name).

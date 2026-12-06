@@ -2,7 +2,7 @@
   "name": "td1-world",
   "version": "2.0.0",
   "private": true,
-  "description": "TD1.WORLD: a living 3D world of intelligence. Static site; these dependencies are for the Netlify functions only.",
+  "description": "TD1WORLD: a living 3D world of intelligence. Static site; these dependencies are for the Netlify functions only.",
   "author": "TD1",
   "dependencies": {
     "nodemailer": "^6.9.8",

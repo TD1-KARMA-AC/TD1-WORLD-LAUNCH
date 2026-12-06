@@ -41,18 +41,18 @@ exports.handler = async (event, context) => {
     const mailOptions = {
       from: process.env.GMAIL_USER,
       to: 'td1@td1.world',
-      subject: 'New TD1.WORLD Launch Signup',
-      text: `New email signup for TD1.WORLD launch!\n\nEmail: ${email}\nDate: ${new Date().toLocaleString()}\nIP: ${event.headers['x-forwarded-for'] || 'N/A'}`,
+      subject: 'New TD1WORLD Launch Signup',
+      text: `New email signup for TD1WORLD launch!\n\nEmail: ${email}\nDate: ${new Date().toLocaleString()}\nIP: ${event.headers['x-forwarded-for'] || 'N/A'}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #C1A2FF;">New TD1.WORLD Launch Signup</h2>
+          <h2 style="color: #C1A2FF;">New TD1WORLD Launch Signup</h2>
           <p>A new email has been submitted on the launch page.</p>
           <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <p><strong>Email:</strong> ${email}</p>
             <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
             <p><strong>IP:</strong> ${event.headers['x-forwarded-for'] || 'N/A'}</p>
           </div>
-          <p style="color: #666; font-size: 12px;">TD1.WORLD Launch Page - www.td1.world</p>
+          <p style="color: #666; font-size: 12px;">TD1WORLD Launch Page - www.td1.world</p>
         </div>
       `
     };

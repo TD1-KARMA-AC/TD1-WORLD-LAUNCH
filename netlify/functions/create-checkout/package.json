@@ -1,7 +1,7 @@
 {
   "name": "create-checkout",
   "version": "1.0.0",
-  "description": "Stripe checkout session creator for TD1.WORLD",
+  "description": "Stripe checkout session creator for TD1WORLD",
   "main": "create-checkout.js",
   "dependencies": {
     "stripe": "^14.25.0"
