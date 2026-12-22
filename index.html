@@ -33,10 +33,14 @@
         "alternateName": ["TD1WORLD", "TD1WORLD"],
         "url": "https://www.td1.world/",
         "description": "TD1WORLD is TD1's AI company and the maker of Mindaloo AC, a personal Autonomous Consciousness that runs on the web and as its own phone operating system, Mindaloo OS.",
+        "legalName": "TD1WORLD Pty Ltd",
+        "email": "td1@td1.world",
+        "address": { "@type": "PostalAddress", "addressLocality": "Perth", "addressRegion": "Western Australia", "addressCountry": "AU" },
+        "areaServed": "Worldwide",
         "founder": { "@type": "Person", "name": "TD1" },
         "brand": { "@id": "https://mindaloo.ac/#org" },
         "subOrganization": { "@id": "https://mindaloo.ac/#org" },
-        "sameAs": ["https://mindaloo.ac/about"]
+        "owns": { "@id": "https://mindaloo.ac/#app" }
       },
       {
         "@type": "Organization",
@@ -45,6 +49,16 @@
         "url": "https://mindaloo.ac/",
         "description": "Mindaloo AC (Autonomous Consciousness) is a personal AI built by TD1WORLD. Its assistant, Mindy, talks, sees, remembers and acts across the web and Mindaloo OS.",
         "parentOrganization": { "@id": "https://www.td1.world/#org" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://mindaloo.ac/#app",
+        "name": "Mindaloo AC",
+        "applicationCategory": "ArtificialIntelligenceApplication",
+        "operatingSystem": "Web, Android (Mindaloo OS)",
+        "url": "https://mindaloo.ac/mindaloo",
+        "creator": { "@id": "https://www.td1.world/#org" },
+        "publisher": { "@id": "https://www.td1.world/#org" }
       },
       {
         "@type": "WebSite",
