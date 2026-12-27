@@ -119,6 +119,12 @@
   [headers.values]
     X-Robots-Tag = "noindex"
 
+# The old "50 Premium AI Products" pages and their demos too (TD1, 27 Dec 2026: "Hide them"). They still open by link.
+[[headers]]
+  for = "/website/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 [[headers]]
   for = "/world/vendor/*"
   [headers.values]
