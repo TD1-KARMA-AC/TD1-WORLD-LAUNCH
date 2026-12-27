@@ -97,6 +97,28 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
 
+# The old NeuroBlocks marketplace is kept out of search results (TD1, 27 Dec 2026: "Yes hide it. We can add that to shopify
+# later"). It still opens by link. Not in robots.txt: a search engine that may not open a page never sees this.
+[[headers]]
+  for = "/neuroblock"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/neuroblock/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/Neuroblock"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/Neuroblock/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 [[headers]]
   for = "/world/vendor/*"
   [headers.values]
